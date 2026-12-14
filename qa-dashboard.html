@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quality Assurance (NQAS) — Ayodhya Health</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #FAF8F5;
+      color: #1A2622;
+    }
+    .serif-title {
+      font-family: 'Fraunces', serif;
+      letter-spacing: -0.02em;
+    }
+    .soft-card {
+      background: #FFFFFF;
+      border: 1px solid #EAE4DC;
+      box-shadow: 0 10px 28px -12px rgba(26, 38, 34, 0.06);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-[#133C33] selection:text-white">
+
+  <!-- EDITORIAL HEADER -->
+  <header class="bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#EAE4DC] sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 md:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+      
+      <div class="flex items-center gap-3.5">
+        <a href="portal.html"
+          class="px-3.5 py-2 rounded-full bg-white hover:bg-[#F2EDE6] border border-[#E5DFD7] text-xs font-semibold text-[#1A2622] transition flex items-center gap-1.5">
+          <span>←</span>
+          <span>पोर्टल होम</span>
+        </a>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="serif-title text-lg md:text-xl font-semibold text-[#1A2622]">
+              Quality Assurance (NQAS)
+            </h1>
+            <span class="text-[10px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-[#EBF2EE] text-[#133C33] border border-[#D4E3DC]">
+              NHM अयोध्या
+            </span>
+          </div>
+          <p id="qaMetaSubtitle" class="text-[11px] text-[#7D8C86] mt-0.5">
+            NQAS Certification Status · डेटा लोड हो रहा है...
+          </p>
+        </div>
+      </div>
+
+      <!-- Block Dropdown + Upload Button -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <select id="qaBlockFilter" onchange="renderQaDashboard()"
+          class="px-4 py-2 bg-white border border-[#E5DFD7] focus:border-[#133C33] rounded-full text-xs font-semibold text-[#1A2622] focus:outline-none">
+          <option value="ALL">समस्त जनपद अयोध्या</option>
+        </select>
+
+        <a href="admin.html"
+          class="px-4 py-2 bg-[#133C33] hover:bg-[#1C5246] text-[#FAF8F5] text-xs font-semibold rounded-full transition">
+          + Excel अपलोड
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-7xl mx-auto px-4 md:px-8 py-7 space-y-6">
+
+    <!-- 5 UNIFORM EDITORIAL KPI CARDS -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div onclick="setStatusQuickFilter('ALL')" class="soft-card p-5 rounded-3xl cursor-pointer hover:border-[#8BA89E] transition">
+        <div class="flex justify-between items-center text-xs font-medium text-[#7D6E60]">
+          <span>कुल मूल्यांकित इकाइयां</span>
+          <span class="w-2 h-2 rounded-full bg-[#1A2622]"></span>
+        </div>
+        <div id="kpiQaTotal" class="serif-title text-3xl text-[#1A2622] mt-2">0</div>
+        <div id="kpiQaTotalSub" class="text-[11px] text-[#7D8C86] mt-1">समस्त जनपद अयोध्या</div>
+      </div>
+
+      <div onclick="setStatusQuickFilter('Quality Certified')" class="soft-card p-5 rounded-3xl cursor-pointer hover:border-[#2D6A5B] transition">
+        <div class="flex justify-between items-center text-xs font-medium text-[#7D6E60]">
+          <span>Quality Certified</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#2D6A5B]"></span>
+        </div>
+        <div id="kpiQaCert" class="serif-title text-3xl text-[#2D6A5B] mt-2">0</div>
+        <div id="kpiQaCertPct" class="text-[11px] text-[#5B7D72] mt-1">0% पूर्ण प्रमाणित</div>
+      </div>
+
+      <div onclick="setStatusQuickFilter('Conditional')" class="soft-card p-5 rounded-3xl cursor-pointer hover:border-[#D49A42] transition">
+        <div class="flex justify-between items-center text-xs font-medium text-[#7D6E60]">
+          <span>Conditional Certified</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#D49A42]"></span>
+        </div>
+        <div id="kpiQaCond" class="serif-title text-3xl text-[#A87424] mt-2">0</div>
+        <div id="kpiQaCondPct" class="text-[11px] text-[#8C7A6B] mt-1">0% क्लोज़र लंबित</div>
+      </div>
+
+      <div onclick="setStatusQuickFilter('Deferred')" class="soft-card p-5 rounded-3xl cursor-pointer hover:border-[#C8645A] transition">
+        <div class="flex justify-between items-center text-xs font-medium text-[#7D6E60]">
+          <span>Deferred (स्थगित)</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#C8645A]"></span>
+        </div>
+        <div id="kpiQaDef" class="serif-title text-3xl text-[#B04A40] mt-2">0</div>
+        <div id="kpiQaDefPct" class="text-[11px] text-[#8C7A6B] mt-1">0% पुनः मूल्यांकन</div>
+      </div>
+
+      <div class="soft-card p-5 rounded-3xl">
+        <div class="flex justify-between items-center text-xs font-medium text-[#7D6E60]">
+          <span>12-पैकेज मानक इकाइयां</span>
+          <span class="w-2 h-2 rounded-full bg-[#6E8B82]"></span>
+        </div>
+        <div id="kpiQaPkg12" class="serif-title text-3xl text-[#1A2622] mt-2">0</div>
+        <div id="kpiQaPkgOther" class="text-[11px] text-[#7D8C86] mt-1">अन्य पैकेज: 0 इकाइयां</div>
+      </div>
+    </section>
+
+    <!-- CHARTS ROW (BLOCK-WISE STACKED BAR + OVERALL DONUT) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left 8 Cols: Stacked Bar Chart -->
+      <div class="lg:col-span-8 soft-card p-6 rounded-3xl flex flex-col justify-between space-y-4">
+        <div class="flex flex-wrap justify-between items-start gap-2">
+          <div>
+            <h2 class="text-base font-bold text-[#1A2622]">ब्लॉक-वार NQAS प्रमाणीकरण स्थिति</h2>
+            <p class="text-xs text-[#7D8C86]">सभी 11 विकास खंड एवं जिला चिकित्सालय (DH Level)</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-semibold">
+            <span class="px-2.5 py-1 rounded-full bg-[#EBF3F0] text-[#2D6A5B]">Certified</span>
+            <span class="px-2.5 py-1 rounded-full bg-[#FBF4E8] text-[#A87424]">Conditional</span>
+            <span class="px-2.5 py-1 rounded-full bg-[#FAEDEB] text-[#B04A40]">Deferred</span>
+          </div>
+        </div>
+        <div style="height: 300px;">
+          <canvas id="qaBlockChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Right 4 Cols: Overall Donut + Facility Type Pills -->
+      <div class="lg:col-span-4 soft-card p-6 rounded-3xl flex flex-col justify-between space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-[#1A2622]">समग्र NQAS स्टेटस वितरण</h2>
+          <p id="donutSubLabel" class="text-xs text-[#7D8C86]">इकाई: समस्त जनपद</p>
+        </div>
+
+        <div style="height: 215px;" class="relative">
+          <canvas id="qaDonutChart"></canvas>
+        </div>
+
+        <!-- Facility Type Quick Pills -->
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[#F2EDE6]">
+          <button onclick="setFacilityTypeFilter('AAM-SC')" data-ftype="AAM-SC"
+            class="ftype-btn py-2 px-2 rounded-2xl bg-[#FAF8F5] hover:bg-[#F1ECE4] border border-[#EAE4DC] text-center transition">
+            <div class="text-[10px] font-bold text-[#7D6E60]">AAM-SC</div>
+            <div id="countAamSc" class="text-sm font-bold text-[#1A2622]">0</div>
+          </button>
+          <button onclick="setFacilityTypeFilter('CHC')" data-ftype="CHC"
+            class="ftype-btn py-2 px-2 rounded-2xl bg-[#FAF8F5] hover:bg-[#F1ECE4] border border-[#EAE4DC] text-center transition">
+            <div class="text-[10px] font-bold text-[#7D6E60]">CHC</div>
+            <div id="countChc" class="text-sm font-bold text-[#1A2622]">0</div>
+          </button>
+          <button onclick="setFacilityTypeFilter('DH Level')" data-ftype="DH Level"
+            class="ftype-btn py-2 px-2 rounded-2xl bg-[#FAF8F5] hover:bg-[#F1ECE4] border border-[#EAE4DC] text-center transition">
+            <div class="text-[10px] font-bold text-[#7D6E60]">DH Level</div>
+            <div id="countDh" class="text-sm font-bold text-[#1A2622]">0</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FACILITY-WISE TABLE SECTION -->
+    <section class="soft-card rounded-3xl overflow-hidden">
+      <div class="p-5 md:px-6 border-b border-[#EAE4DC] flex flex-wrap justify-between items-center gap-3 bg-[#FAF8F5]/60">
+        <div>
+          <h3 class="text-base font-bold text-[#1A2622]">स्वास्थ्य इकाई-वार NQAS मूल्यांकन सूची</h3>
+          <p id="tableFilterSummary" class="text-xs text-[#7D8C86]">सभी इकाइयां प्रदर्शित</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="qaStatusSelect" onchange="renderQaDashboard()"
+            class="px-3.5 py-2 bg-white border border-[#E5DFD7] rounded-full text-xs font-semibold text-[#1A2622]">
+            <option value="ALL">सभी स्टेटस</option>
+            <option value="Quality Certified">Quality Certified</option>
+            <option value="Conditional">Conditional</option>
+            <option value="Deferred">Deferred</option>
+          </select>
+
+          <input type="text" id="qaSearchInput" oninput="renderQaDashboard()" placeholder="Facility नाम खोजें..."
+            class="px-4 py-2 bg-white border border-[#E5DFD7] rounded-full text-xs w-48 focus:outline-none focus:border-[#133C33]" />
+
+          <button onclick="resetQaFilters()"
+            class="px-3.5 py-2 bg-[#F2EDE6] hover:bg-[#E6DFD5] text-[#1A2622] text-xs font-semibold rounded-full transition">
+            रीसेट
+          </button>
+
+          <button onclick="exportQaExcel()"
+            class="px-4 py-2 bg-[#133C33] hover:bg-[#1C5246] text-white text-xs font-semibold rounded-full transition">
+            ⬇️ Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[440px]">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-[#F5F2EC] text-[#5A6B65] sticky top-0 z-10 border-b border-[#EAE4DC]">
+            <tr>
+              <th class="p-3.5 font-bold">क्र.</th>
+              <th class="p-3.5 font-bold">Block</th>
+              <th class="p-3.5 font-bold">Facility Name</th>
+              <th class="p-3.5 font-bold">Type</th>
+              <th class="p-3.5 font-bold text-center">Packages</th>
+              <th class="p-3.5 font-bold">Assessment Date</th>
+              <th class="p-3.5 font-bold">FY</th>
+              <th class="p-3.5 font-bold text-center">Certification Status</th>
+            </tr>
+          </thead>
+          <tbody id="qaTableBody" class="divide-y divide-[#F2EDE6] bg-white"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAoqdHg4LAPSfhsU0gLbyAtSp7uIUUg0UQ",
+      authDomain: "asha-payment.firebaseapp.com",
+      databaseURL: "https://asha-payment-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "asha-payment",
+      storageBucket: "asha-payment.firebasestorage.app",
+      messagingSenderId: "117935142167",
+      appId: "1:117935142167:web:e1d5bb9da9f567594eb352",
+      measurementId: "G-43YGRC5CKL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let allQaRows = [];
+    let currentFilteredRows = [];
+    let activeFacilityType = "ALL";
+    let barChartObj = null;
+    let donutChartObj = null;
+
+    // Aesthetic Editorial Color Palette
+    const COLORS = {
+      certified: "#2D6A5B",   // Deep Forest Sage
+      conditional: "#D49A42", // Warm Sand Ochre
+      deferred: "#C8645A"     // Muted Terracotta
+    };
+
+    async function loadQaData() {
+      const snap = await get(ref(db, "asha_portal_v2/quality_assurance"));
+      if (!snap.exists() || !snap.val().rows) {
+        document.getElementById("qaMetaSubtitle").textContent = "अभी डेटा अपलोड नहीं किया गया है।";
+        return;
+      }
+
+      const payload = snap.val();
+      allQaRows = payload.rows || [];
+      document.getElementById("qaMetaSubtitle").textContent =
+        `NQAS Certification Status — ${payload.fileName || "Latest"} (अपडेट: ${payload.updatedAt || "-"})`;
+
+      // Populate Block Filter
+      const blocks = Array.from(new Set(allQaRows.map(r => (r.block || "").trim()).filter(Boolean))).sort();
+      const sel = document.getElementById("qaBlockFilter");
+      sel.innerHTML = `<option value="ALL">समस्त जनपद अयोध्या (${allQaRows.length} इकाइयां)</option>` +
+        blocks.map(b => `<option value="${b}">${b}</option>`).join("");
+
+      const savedOfficer = JSON.parse(sessionStorage.getItem("nhm_ayodhya_officer") || "null");
+      if (savedOfficer && savedOfficer.role !== "DISTRICT" && savedOfficer.block) {
+        const match = blocks.find(b => b.toLowerCase().includes(savedOfficer.block.toLowerCase()));
+        if (match) {
+          sel.value = match;
+          sel.disabled = true;
+        }
+      }
+
+      window.renderQaDashboard();
+    }
+
+    window.setStatusQuickFilter = function(statusVal) {
+      document.getElementById("qaStatusSelect").value = statusVal;
+      window.renderQaDashboard();
+    };
+
+    window.setFacilityTypeFilter = function(fType) {
+      activeFacilityType = (activeFacilityType === fType) ? "ALL" : fType;
+      document.querySelectorAll(".ftype-btn").forEach(btn => {
+        btn.className = btn.dataset.ftype === activeFacilityType
+          ? "ftype-btn py-2 px-2 rounded-2xl bg-[#133C33] text-white border border-[#133C33] text-center transition"
+          : "ftype-btn py-2 px-2 rounded-2xl bg-[#FAF8F5] hover:bg-[#F1ECE4] border border-[#EAE4DC] text-center transition";
+      });
+      window.renderQaDashboard();
+    };
+
+    window.resetQaFilters = function() {
+      const blkSel = document.getElementById("qaBlockFilter");
+      if (!blkSel.disabled) blkSel.value = "ALL";
+      document.getElementById("qaStatusSelect").value = "ALL";
+      document.getElementById("qaSearchInput").value = "";
+      activeFacilityType = "ALL";
+      document.querySelectorAll(".ftype-btn").forEach(btn => {
+        btn.className = "ftype-btn py-2 px-2 rounded-2xl bg-[#FAF8F5] hover:bg-[#F1ECE4] border border-[#EAE4DC] text-center transition";
+      });
+      window.renderQaDashboard();
+    };
+
+    window.renderQaDashboard = function() {
+      const selBlock = document.getElementById("qaBlockFilter").value;
+      const selStatus = document.getElementById("qaStatusSelect").value;
+      const q = document.getElementById("qaSearchInput").value.trim().toLowerCase();
+
+      // Block-scoped rows (for KPIs, Donut & Facility Type Counts)
+      const blockScoped = allQaRows.filter(r => selBlock === "ALL" || r.block === selBlock);
+
+      const total = blockScoped.length;
+      const cert = blockScoped.filter(r => r.status === "Quality Certified").length;
+      const cond = blockScoped.filter(r => r.status === "Conditional").length;
+      const def = blockScoped.filter(r => r.status === "Deferred").length;
+      const pkg12 = blockScoped.filter(r => Number(r.packages) >= 12).length;
+
+      document.getElementById("kpiQaTotal").textContent = total;
+      document.getElementById("kpiQaTotalSub").textContent = selBlock === "ALL" ? "समस्त जनपद अयोध्या" : selBlock;
+      document.getElementById("kpiQaCert").textContent = cert;
+      document.getElementById("kpiQaCertPct").textContent = `${total ? ((cert / total) * 100).toFixed(1) : 0}% पूर्ण प्रमाणित`;
+      document.getElementById("kpiQaCond").textContent = cond;
+      document.getElementById("kpiQaCondPct").textContent = `${total ? ((cond / total) * 100).toFixed(1) : 0}% क्लोज़र लंबित`;
+      document.getElementById("kpiQaDef").textContent = def;
+      document.getElementById("kpiQaDefPct").textContent = `${total ? ((def / total) * 100).toFixed(1) : 0}% पुनः मूल्यांकन`;
+      document.getElementById("kpiQaPkg12").textContent = pkg12;
+      document.getElementById("kpiQaPkgOther").textContent = `अन्य पैकेज: ${total - pkg12} इकाइयां`;
+
+      // Facility Type Counts
+      document.getElementById("countAamSc").textContent = blockScoped.filter(r => r.type === "AAM-SC").length;
+      document.getElementById("countChc").textContent = blockScoped.filter(r => r.type === "CHC").length;
+      document.getElementById("countDh").textContent = blockScoped.filter(r => r.type === "DH Level").length;
+      document.getElementById("donutSubLabel").textContent = `इकाई: ${selBlock === "ALL" ? "समस्त जनपद" : selBlock} (कुल ${total})`;
+
+      // Render Charts
+      renderStackedBlockChart(allQaRows, selBlock);
+      renderDonutChart(cert, cond, def);
+
+      // Table Filter
+      const tableRows = blockScoped.filter(r => {
+        if (selStatus !== "ALL" && r.status !== selStatus) return false;
+        if (activeFacilityType !== "ALL" && r.type !== activeFacilityType) return false;
+        if (q && !String(r.facility).toLowerCase().includes(q) && !String(r.block).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      currentFilteredRows = tableRows;
+      document.getElementById("tableFilterSummary").textContent = `कुल ${tableRows.length} इकाइयां प्रदर्शित`;
+
+      const tbody = document.getElementById("qaTableBody");
+      if (!tableRows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-[#8C9B95]">चयनित फ़िल्टर के लिए कोई इकाई नहीं मिली।</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = tableRows.map((r, i) => {
+        let badge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#EBF3F0] text-[#2D6A5B]">Quality Certified</span>`;
+        if (r.status === "Conditional") {
+          badge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FBF4E8] text-[#A87424]">Conditional</span>`;
+        } else if (r.status === "Deferred") {
+          badge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FAEDEB] text-[#B04A40]">Deferred</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-[#FAF8F5] transition">
+            <td class="p-3.5 text-[#8C9B95]">${i + 1}</td>
+            <td class="p-3.5 font-semibold text-[#4A5B55]">${r.block}</td>
+            <td class="p-3.5 font-bold text-[#1A2622]">${r.facility}</td>
+            <td class="p-3.5 text-[#64756F]">${r.type}</td>
+            <td class="p-3.5 text-center font-semibold text-[#1A2622]">${r.packages}</td>
+            <td class="p-3.5 text-[#64756F]">${r.date || "-"}</td>
+            <td class="p-3.5 text-[#64756F]">${r.fy || "-"}</td>
+            <td class="p-3.5 text-center">${badge}</td>
+          </tr>
+        `;
+      }).join("");
+    };
+
+    function renderStackedBlockChart(rows, activeBlock) {
+      const ctx = document.getElementById("qaBlockChart").getContext("2d");
+      if (barChartObj) barChartObj.destroy();
+
+      const blockMap = new Map();
+      rows.forEach(r => {
+        const b = r.block || "OTHER";
+        if (!blockMap.has(b)) blockMap.set(b, { cert: 0, cond: 0, def: 0, total: 0 });
+        const obj = blockMap.get(b);
+        if (r.status === "Quality Certified") obj.cert++;
+        else if (r.status === "Conditional") obj.cond++;
+        else obj.def++;
+        obj.total++;
+      });
+
+      const sorted = Array.from(blockMap.entries()).sort((a, b) => b[1].total - a[1].total);
+      const labels = sorted.map(x => x[0]);
+
+      barChartObj = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Quality Certified", data: sorted.map(x => x[1].cert), backgroundColor: COLORS.certified, borderRadius: 4 },
+            { label: "Conditional", data: sorted.map(x => x[1].cond), backgroundColor: COLORS.conditional, borderRadius: 4 },
+            { label: "Deferred", data: sorted.map(x => x[1].def), backgroundColor: COLORS.deferred, borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (e, el) => {
+            if (el.length > 0 && !document.getElementById("qaBlockFilter").disabled) {
+              const blk = labels[el[0].index];
+              const sel = document.getElementById("qaBlockFilter");
+              sel.value = sel.value === blk ? "ALL" : blk;
+              window.renderQaDashboard();
+            }
+          },
+          plugins: {
+            legend: { position: "top", labels: { usePointStyle: true, boxWidth: 8, font: { size: 11, weight: "600" }, color: "#4A5B55" } },
+            datalabels: {
+              color: "#FFFFFF",
+              font: { weight: "bold", size: 10 },
+              formatter: v => v > 0 ? v : ""
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10, weight: "600" }, color: "#4A5B55" } },
+            y: { stacked: true, beginAtZero: true, grid: { color: "#F2EDE6" }, ticks: { color: "#7D8C86" } }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+    }
+
+    function renderDonutChart(cert, cond, def) {
+      const ctx = document.getElementById("qaDonutChart").getContext("2d");
+      if (donutChartObj) donutChartObj.destroy();
+
+      donutChartObj = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: ["Quality Certified", "Conditional", "Deferred"],
+          datasets: [{
+            data: [cert, cond, def],
+            backgroundColor: [COLORS.certified, COLORS.conditional, COLORS.deferred],
+            borderColor: "#FFFFFF",
+            borderWidth: 3,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          plugins: {
+            legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8, font: { size: 11, weight: "600" }, color: "#4A5B55" } },
+            datalabels: {
+              color: "#FFFFFF",
+              font: { weight: "bold", size: 11 },
+              formatter: v => v > 0 ? v : ""
+            }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+    }
+
+    window.exportQaExcel = function() {
+      if (!currentFilteredRows.length) return alert("डाउनलोड करने के लिए कोई डेटा नहीं है।");
+      const rows = currentFilteredRows.map((r, i) => ({
+        "S.No": i + 1, "Block": r.block, "Facility Name": r.facility,
+        "Facility Type": r.type, "Packages": r.packages,
+        "Assessment Date": r.date, "FY": r.fy, "Certification Status": r.status
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "NQAS_Report");
+      XLSX.writeFile(wb, "Ayodhya_NQAS_QA_Report.xlsx");
+    };
+
+    loadQaData();
+  </script>
+</body>
+</html>

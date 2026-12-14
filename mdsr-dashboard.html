@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MDSR Review Dashboard — NHM Ayodhya</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js & DataLabels -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <!-- SheetJS for Direct Excel (.xlsx) Parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      background-color: #f8fafc;
+    }
+    .glass-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-rose-900 via-rose-800 to-red-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="portal.html" class="no-print bg-white/15 hover:bg-white/25 p-2 rounded-xl transition" title="Back to Portal">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </a>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="bg-amber-400 text-rose-950 text-[11px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">NHM Ayodhya</span>
+            <span id="lastUpdatedBadge" class="text-xs text-rose-200 font-medium">डेटा लोड हो रहा है...</span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">
+            MDSR — Maternal Death Surveillance &amp; Response
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 no-print">
+        <a href="admin.html" class="bg-amber-400 hover:bg-amber-300 text-rose-950 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          <span>Admin Upload</span>
+        </a>
+        <button onclick="window.print()" class="bg-white/15 hover:bg-white/25 text-white font-semibold text-xs sm:text-sm px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Print</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Filter Bar -->
+    <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex flex-wrap items-center gap-2.5 flex-1">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-500 uppercase">
+          <i data-lucide="filter" class="w-4 h-4 text-rose-700"></i> Filters:
+        </div>
+
+        <select id="filterBlock" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 focus:ring-2 focus:ring-rose-500 outline-none">
+          <option value="ALL">All Blocks (समस्त ब्लॉक)</option>
+        </select>
+
+        <select id="filterAudit" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 focus:ring-2 focus:ring-rose-500 outline-none">
+          <option value="ALL">Audit Status: All</option>
+          <option value="Yes">Audited (Yes)</option>
+          <option value="No">Pending Audit (No)</option>
+        </select>
+
+        <select id="filterPlace" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 focus:ring-2 focus:ring-rose-500 outline-none">
+          <option value="ALL">Place of Death: All</option>
+          <option value="Health Facility">Health Facility</option>
+          <option value="Transit">Transit</option>
+          <option value="Home">Home</option>
+        </select>
+
+        <select id="filterTiming" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 focus:ring-2 focus:ring-rose-500 outline-none">
+          <option value="ALL">Timing: All</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="resetFilterBtn" class="text-xs font-bold text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 transition">
+          Reset Filters
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+      <div class="glass-card kpi-card rounded-2xl p-4 border-l-4 border-l-rose-700">
+        <p class="text-[11px] font-bold text-slate-500 uppercase">Total Maternal Deaths</p>
+        <p id="kpiTotal" class="text-2xl sm:text-3xl font-extrabold text-rose-800 mt-1">0</p>
+        <p id="kpiAvgAge" class="text-[11px] text-slate-500 mt-1">Avg Age: -- yrs</p>
+      </div>
+
+      <div class="glass-card kpi-card rounded-2xl p-4 border-l-4 border-l-emerald-600">
+        <p class="text-[11px] font-bold text-slate-500 uppercase">Audit Completed</p>
+        <p id="kpiAuditYes" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</p>
+        <p id="kpiAuditPct" class="text-[11px] font-semibold text-emerald-600 mt-1">0% Audited</p>
+      </div>
+
+      <div class="glass-card kpi-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+        <p class="text-[11px] font-bold text-slate-500 uppercase">Audit Pending</p>
+        <p id="kpiAuditNo" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 mt-1">Action Required</p>
+      </div>
+
+      <div class="glass-card kpi-card rounded-2xl p-4 border-l-4 border-l-blue-600">
+        <p class="text-[11px] font-bold text-slate-500 uppercase">Health Facility</p>
+        <p id="kpiFacility" class="text-2xl sm:text-3xl font-extrabold text-blue-700 mt-1">0</p>
+        <p id="kpiFacilityPct" class="text-[11px] text-slate-500 mt-1">0% of total</p>
+      </div>
+
+      <div class="glass-card kpi-card rounded-2xl p-4 border-l-4 border-l-purple-600">
+        <p class="text-[11px] font-bold text-slate-500 uppercase">Transit Deaths</p>
+        <p id="kpiTransit" class="text-2xl sm:text-3xl font-extrabold text-purple-700 mt-1">0</p>
+        <p id="kpiTransitPct" class="text-[11px] text-slate-500 mt-1">Referral Delay Alert</p>
+      </div>
+
+      <div class="glass-card kpi-card rounded-2xl p-4 border-l-4 border-l-slate-600">
+        <p class="text-[11px] font-bold text-slate-500 uppercase">Home Deaths</p>
+        <p id="kpiHome" class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1">0</p>
+        <p id="kpiHomePct" class="text-[11px] text-slate-500 mt-1">Community Level</p>
+      </div>
+    </div>
+
+    <!-- Charts Grid Row 1 -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="glass-card rounded-2xl p-5 lg:col-span-2">
+        <div class="mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800">Block-wise Maternal Deaths &amp; Audit Status</h3>
+          <p class="text-xs text-slate-500">ब्लॉकवार कुल मातृ मृत्यु एवं ऑडिट की स्थिति</p>
+        </div>
+        <div class="h-72">
+          <canvas id="blockChart"></canvas>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5">
+        <div class="mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800">Place of Death Distribution</h3>
+          <p class="text-xs text-slate-500">मृत्यु का स्थान (Facility / Transit / Home)</p>
+        </div>
+        <div class="h-72 flex items-center justify-center">
+          <canvas id="placeChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Grid Row 2 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800">Cause of Death Analysis</h3>
+          <p class="text-xs text-slate-500">मृत्यु के प्रमुख चिकित्सकीय कारण (PPH, Cardiac Arrest, Sepsis आदि)</p>
+        </div>
+        <div class="h-64">
+          <canvas id="causeChart"></canvas>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5">
+        <div class="mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800">When Death Occurred (Stage)</h3>
+          <p class="text-xs text-slate-500">गर्भावस्था / प्रसव / प्रसव उपरांत 42 दिन के भीतर</p>
+        </div>
+        <div class="h-64">
+          <canvas id="timingChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Block Summary Table -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800">Block-wise MDSR Performance Summary</h3>
+        <p class="text-xs text-slate-500">किसी भी ब्लॉक पर क्लिक करके नीचे केस लिस्ट फ़िल्टर करें</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-rose-950 text-white text-[11px] uppercase tracking-wider">
+              <th class="py-3 px-4">Block</th>
+              <th class="py-3 px-3 text-center">Total Deaths</th>
+              <th class="py-3 px-3 text-center">Health Facility</th>
+              <th class="py-3 px-3 text-center">Transit</th>
+              <th class="py-3 px-3 text-center">Home</th>
+              <th class="py-3 px-3 text-center">Audited (Yes)</th>
+              <th class="py-3 px-3 text-center">Pending (No)</th>
+              <th class="py-3 px-4 text-center">Audit %</th>
+            </tr>
+          </thead>
+          <tbody id="blockSummaryBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Detailed Line-List Table -->
+    <div class="glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-slate-800">MDSR Case-wise Line List (<span id="caseCountLabel">0</span> Cases)</h3>
+          <p class="text-xs text-slate-500">प्रत्येक मातृ मृत्यु का विस्तृत विवरण एवं ऑडिट स्थिति</p>
+        </div>
+        <div class="relative w-full sm:w-64 no-print">
+          <input type="text" id="searchInput" placeholder="Search name, husband, facility..."
+            class="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-xs focus:ring-2 focus:ring-rose-500 outline-none" />
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-800 text-white text-[11px] uppercase tracking-wider">
+              <th class="py-3 px-3">S.No</th>
+              <th class="py-3 px-3">Block</th>
+              <th class="py-3 px-3">Deceased &amp; Husband</th>
+              <th class="py-3 px-2 text-center">Age</th>
+              <th class="py-3 px-3">Death Date</th>
+              <th class="py-3 px-3">Place &amp; Facility</th>
+              <th class="py-3 px-3">When Occurred</th>
+              <th class="py-3 px-3">Cause of Death</th>
+              <th class="py-3 px-3">Reporting Person</th>
+              <th class="py-3 px-3 text-center">Audit</th>
+            </tr>
+          </thead>
+          <tbody id="caseTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    Chart.register(ChartDataLabels);
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAoqdHg4LAPSfhsU0gLbyAtSp7uIUUg0UQ",
+      authDomain: "asha-payment.firebaseapp.com",
+      databaseURL: "https://asha-payment-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "asha-payment",
+      storageBucket: "asha-payment.firebasestorage.app",
+      messagingSenderId: "117935142167",
+      appId: "1:117935142167:web:e1d5bb9da9f567594eb352",
+      measurementId: "G-43YGRC5CKL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const mdsrRef = ref(db, "asha_portal_v2/mdsr");
+
+    // Fallback Snapshot from MDSR 24-06-2026.xlsx until first Admin Upload
+    let rawRecords = [
+      { sno: 1, block: "Milkipur", name: "POONAM", age: 27, husband: "Dileep kumar", deathDate: "08-04-2026", place: "Transit", facility: "Transit", cause: "Not Specified", reviewer: "Dr. R. P.", submittedBy: "FNO fnomilki3519", reportDate: "08-06-2026", timing: "During pregnancy", designation: "Doctor", reportingPerson: "Dr. pooja", audit: "Yes" },
+      { sno: 2, block: "Amaniganj", name: "Afsana", age: 35, husband: "Rahman ali", deathDate: "01-05-2026", place: "Health Facility", facility: "Care Hospital Ayodhya", cause: "Infection,Sepsis", reviewer: "Dr Madan Barnwal", submittedBy: "FNO fnoamani3513", reportDate: "19-05-2026", timing: "During pregnancy", designation: "FNO", reportingPerson: "Dr Shilpi Singh", audit: "Yes" },
+      { sno: 3, block: "Amaniganj", name: "Anju", age: 24, husband: "Shukh ram", deathDate: "10-04-2026", place: "Health Facility", facility: "DWH", cause: "Obstructed Labour", reviewer: "Dr Madan Barnwal", submittedBy: "FNO fnoamani3513", reportDate: "19-05-2026", timing: "During delivery", designation: "Doctor", reportingPerson: "Dr Shilpi Singh", audit: "Yes" },
+      { sno: 4, block: "Bikapur", name: "Bhanmati", age: 32, husband: "Akhilesh", deathDate: "05-05-2026", place: "Health Facility", facility: "Distric Hospital Sultanpur", cause: "PPH", reviewer: "Dr. Kailas", submittedBy: "BMO bmobikap1383", reportDate: "20-05-2026", timing: "Within 42 days after delivery", designation: "ASHA", reportingPerson: "Sunita", audit: "Yes" },
+      { sno: 5, block: "Rudauli", name: "Seema", age: 30, husband: "SUBHAS", deathDate: "28-05-2026", place: "Transit", facility: "Transit", cause: "High BP", reviewer: "Dr. PK Gupta", submittedBy: "BMO bmorudau1392", reportDate: "08-06-2026", timing: "During pregnancy", designation: "BMO", reportingPerson: "ANITA", audit: "Yes" },
+      { sno: 6, block: "Tarun", name: "Monika", age: 28, husband: "laxman", deathDate: "25-05-2026", place: "Health Facility", facility: "Medical Colledge Ayodhya", cause: "Cardiac Arrest", reviewer: "Dr. Santos", submittedBy: "FNO fnotarun3522", reportDate: "27-06-2026", timing: "During delivery", designation: "FNO", reportingPerson: "ranu pathak", audit: "Yes" },
+      { sno: 7, block: "Pura Bazar", name: "Puja", age: 28, husband: "ROHIT", deathDate: "02-05-2026", place: "Transit", facility: "Transit", cause: "PPH", reviewer: "Dr. Hemant", submittedBy: "FNO fnopura 3520", reportDate: "18-06-2026", timing: "Within 42 days after delivery", designation: "FNO", reportingPerson: "uma pathak", audit: "Yes" },
+      { sno: 8, block: "Milkipur", name: "Nitu", age: 28, husband: "rohit", deathDate: "13-06-2026", place: "Health Facility", facility: "Not Specified", cause: "Not Specified", reviewer: "Dr. R. P.", submittedBy: "FNO fnomilki3519", reportDate: "20-06-2026", timing: "Within 42 days after delivery", designation: "Doctor", reportingPerson: "Dr Anand Sinha", audit: "No" },
+      { sno: 9, block: "Mayabazar", name: "NISHA", age: 19, husband: "VINOD", deathDate: "20-06-2026", place: "Health Facility", facility: "Mayabazar", cause: "PPH", reviewer: "Dr Sanjeev", submittedBy: "FNO fnomaya 3518", reportDate: "23-06-2026", timing: "Within 42 days after delivery", designation: "FNO", reportingPerson: "PUSHP LATA", audit: "Yes" },
+      { sno: 10, block: "Bikapur", name: "Zahida", age: 20, husband: "Dil Bahar", deathDate: "22-05-2026", place: "Health Facility", facility: "Not Specified", cause: "Not Specified", reviewer: "Dr. Kailas", submittedBy: "BMO bmobikap1383", reportDate: "18-07-2026", timing: "During abortion or within 6 weeks after abortion", designation: "BMO", reportingPerson: "Dev Prakash Verma (Heo)", audit: "Yes" },
+      { sno: 11, block: "Bikapur", name: "Suman", age: 28, husband: "Ranjeet Yadav", deathDate: "09-06-2026", place: "Home", facility: "Not Specified", cause: "Not Specified", reviewer: "Dr. Kailas", submittedBy: "BMO bmobikap1383", reportDate: "18-07-2026", timing: "During pregnancy", designation: "BMO", reportingPerson: "Dev Prakash Verma (HEO)", audit: "Yes" },
+      { sno: 12, block: "Mawai", name: "SARUN", age: 28, husband: "SIRTAJ ALI", deathDate: "27-07-2026", place: "Health Facility", facility: "Home Delivery", cause: "PPH", reviewer: "Dr. Ravikant verma", submittedBy: "FNO fnomawai3517", reportDate: "24-08-2026", timing: "Within 42 days after delivery", designation: "FNO", reportingPerson: "XYZ", audit: "Yes" },
+      { sno: 13, block: "Rudauli", name: "POONAM", age: 26, husband: "RAM KUMAR MAURYA", deathDate: "29-07-2026", place: "Transit", facility: "Transit", cause: "Cardiac Arrest", reviewer: "Dr. PK Gupta", submittedBy: "BMO bmorudau1392", reportDate: "24-08-2026", timing: "During delivery", designation: "BMO", reportingPerson: "ASHA KUMARI", audit: "Yes" },
+      { sno: 14, block: "Masodha", name: "SULEKHA", age: 32, husband: "SACHIN", deathDate: "28-06-2026", place: "Health Facility", facility: "Not Specified", cause: "Not Specified", reviewer: "-", submittedBy: "-", reportDate: "09-10-2026", timing: "Within 42 days after delivery", designation: "-", reportingPerson: "Dr Saurabh Gupta", audit: "No" },
+      { sno: 15, block: "Sohawal", name: "Sunita", age: 27, husband: "Anuj", deathDate: "09-09-2026", place: "Health Facility", facility: "Not Specified", cause: "Not Specified", reviewer: "-", submittedBy: "-", reportDate: "14-09-2026", timing: "Within 42 days after delivery", designation: "-", reportingPerson: "-", audit: "No" },
+      { sno: 16, block: "Rudauli", name: "Mahnoor", age: 28, husband: "Jakir Ali", deathDate: "14-06-2026", place: "Transit", facility: "Transit", cause: "Eclampsia", reviewer: "-", submittedBy: "-", reportDate: "24-09-2026", timing: "Within 42 days after delivery", designation: "-", reportingPerson: "Dr R.K Shukal", audit: "No" },
+      { sno: 17, block: "Rudauli", name: "Sharma", age: 29, husband: "Ramesh Chandra", deathDate: "24-06-2026", place: "Home", facility: "Not Specified", cause: "Not Specified", reviewer: "-", submittedBy: "-", reportDate: "07-10-2026", timing: "Within 42 days after delivery", designation: "-", reportingPerson: "Dr R.K Shukal", audit: "Yes" },
+      { sno: 18, block: "Tarun", name: "Anuradha", age: 30, husband: "Vishwas", deathDate: "28-09-2026", place: "Transit", facility: "Charak Hospital Lko", cause: "Cardiac Arrest", reviewer: "-", submittedBy: "-", reportDate: "30-09-2026", timing: "During delivery", designation: "-", reportingPerson: "Dr Anshuman Gupta", audit: "No" },
+      { sno: 19, block: "Tarun", name: "Khushbu", age: 31, husband: "Chandra Bhushan", deathDate: "03-10-2026", place: "Health Facility", facility: "Sultanpur DWH", cause: "Cardiac Arrest", reviewer: "-", submittedBy: "-", reportDate: "09-10-2026", timing: "Within 42 days after delivery", designation: "-", reportingPerson: "Dr Anshuman Gupta", audit: "No" },
+      { sno: 20, block: "Rudauli", name: "Ruma", age: 27, husband: "Rajit Ram", deathDate: "15-10-2026", place: "Transit", facility: "Transit", cause: "Not Specified", reviewer: "-", submittedBy: "-", reportDate: "23-10-2026", timing: "During delivery", designation: "-", reportingPerson: "Dr R.K Shukal", audit: "No" },
+      { sno: 21, block: "Mawai", name: "Antima", age: 22, husband: "Bablu", deathDate: "14-10-2026", place: "Health Facility", facility: "Not Specified", cause: "Not Specified", reviewer: "-", submittedBy: "-", reportDate: "11-05-2026", timing: "Within 42 days after delivery", designation: "-", reportingPerson: "-", audit: "No" }
+    ];
+
+    let charts = {};
+
+    function populateFilters() {
+      const blockSel = document.getElementById("filterBlock");
+      const timingSel = document.getElementById("filterTiming");
+
+      const blocks = [...new Set(rawRecords.map(r => r.block).filter(Boolean))].sort();
+      blockSel.innerHTML = `<option value="ALL">All Blocks (${blocks.length})</option>` +
+        blocks.map(b => `<option value="${b}">${b}</option>`).join("");
+
+      const timings = [...new Set(rawRecords.map(r => r.timing).filter(Boolean))].sort();
+      timingSel.innerHTML = `<option value="ALL">Timing: All</option>` +
+        timings.map(t => `<option value="${t}">${t}</option>`).join("");
+    }
+
+    function applyFilters() {
+      const fBlock = document.getElementById("filterBlock").value;
+      const fAudit = document.getElementById("filterAudit").value;
+      const fPlace = document.getElementById("filterPlace").value;
+      const fTiming = document.getElementById("filterTiming").value;
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      const filtered = rawRecords.filter(r => {
+        if (fBlock !== "ALL" && r.block !== fBlock) return false;
+        if (fAudit !== "ALL" && r.audit !== fAudit) return false;
+        if (fPlace !== "ALL" && r.place !== fPlace) return false;
+        if (fTiming !== "ALL" && r.timing !== fTiming) return false;
+        if (query) {
+          const hay = `${r.block} ${r.name} ${r.husband} ${r.facility} ${r.cause} ${r.reportingPerson}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      updateKPIs(filtered);
+      updateCharts(filtered);
+      renderBlockSummary(filtered);
+      renderCaseTable(filtered);
+    }
+
+    function updateKPIs(data) {
+      const total = data.length;
+      const auditYes = data.filter(d => d.audit === "Yes").length;
+      const auditNo = data.filter(d => d.audit !== "Yes").length;
+      const facility = data.filter(d => d.place === "Health Facility").length;
+      const transit = data.filter(d => d.place === "Transit").length;
+      const home = data.filter(d => d.place === "Home").length;
+
+      const validAges = data.map(d => Number(d.age)).filter(a => a > 0);
+      const avgAge = validAges.length ? (validAges.reduce((a, b) => a + b, 0) / validAges.length).toFixed(1) : "--";
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiAvgAge").textContent = `Avg Age: ${avgAge} yrs`;
+
+      document.getElementById("kpiAuditYes").textContent = auditYes;
+      document.getElementById("kpiAuditPct").textContent = total ? `${Math.round((auditYes / total) * 100)}% Audited` : "0% Audited";
+
+      document.getElementById("kpiAuditNo").textContent = auditNo;
+
+      document.getElementById("kpiFacility").textContent = facility;
+      document.getElementById("kpiFacilityPct").textContent = total ? `${Math.round((facility / total) * 100)}% of total` : "0%";
+
+      document.getElementById("kpiTransit").textContent = transit;
+      document.getElementById("kpiTransitPct").textContent = total ? `${Math.round((transit / total) * 100)}% in transit` : "0%";
+
+      document.getElementById("kpiHome").textContent = home;
+      document.getElementById("kpiHomePct").textContent = total ? `${Math.round((home / total) * 100)}% at home` : "0%";
+    }
+
+    function updateCharts(data) {
+      const blockMap = {};
+      data.forEach(d => {
+        if (!blockMap[d.block]) blockMap[d.block] = { yes: 0, no: 0, total: 0 };
+        blockMap[d.block].total++;
+        if (d.audit === "Yes") blockMap[d.block].yes++;
+        else blockMap[d.block].no++;
+      });
+      const sortedBlocks = Object.keys(blockMap).sort((a, b) => blockMap[b].total - blockMap[a].total);
+
+      if (charts.blockChart) charts.blockChart.destroy();
+      charts.blockChart = new Chart(document.getElementById("blockChart"), {
+        type: "bar",
+        data: {
+          labels: sortedBlocks,
+          datasets: [
+            {
+              label: "Audited (Yes)",
+              data: sortedBlocks.map(b => blockMap[b].yes),
+              backgroundColor: "#10b981",
+              borderRadius: 4
+            },
+            {
+              label: "Audit Pending (No)",
+              data: sortedBlocks.map(b => blockMap[b].no),
+              backgroundColor: "#f59e0b",
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+          },
+          plugins: {
+            legend: { position: "top" },
+            datalabels: {
+              color: "#fff",
+              font: { weight: "bold", size: 11 },
+              formatter: v => v > 0 ? v : ""
+            }
+          }
+        }
+      });
+
+      const placeCounts = {
+        "Health Facility": data.filter(d => d.place === "Health Facility").length,
+        "Transit": data.filter(d => d.place === "Transit").length,
+        "Home": data.filter(d => d.place === "Home").length
+      };
+      if (charts.placeChart) charts.placeChart.destroy();
+      charts.placeChart = new Chart(document.getElementById("placeChart"), {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(placeCounts),
+          datasets: [{
+            data: Object.values(placeCounts),
+            backgroundColor: ["#2563eb", "#9333ea", "#475569"],
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "58%",
+          plugins: {
+            legend: { position: "bottom" },
+            datalabels: {
+              color: "#fff",
+              font: { weight: "bold", size: 12 },
+              formatter: (val, ctx) => {
+                if (!val) return "";
+                const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                return `${val} (${Math.round((val / sum) * 100)}%)`;
+              }
+            }
+          }
+        }
+      });
+
+      const causeMap = {};
+      data.forEach(d => {
+        const c = d.cause || "Not Specified";
+        causeMap[c] = (causeMap[c] || 0) + 1;
+      });
+      const sortedCauses = Object.keys(causeMap).sort((a, b) => causeMap[b] - causeMap[a]);
+
+      if (charts.causeChart) charts.causeChart.destroy();
+      charts.causeChart = new Chart(document.getElementById("causeChart"), {
+        type: "bar",
+        data: {
+          labels: sortedCauses,
+          datasets: [{
+            label: "Deaths",
+            data: sortedCauses.map(c => causeMap[c]),
+            backgroundColor: sortedCauses.map(c => c === "Not Specified" ? "#94a3b8" : "#be123c"),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { beginAtZero: true, ticks: { stepSize: 1 } },
+            y: { grid: { display: false } }
+          },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              anchor: "end",
+              align: "end",
+              color: "#1e293b",
+              font: { weight: "bold", size: 11 }
+            }
+          }
+        }
+      });
+
+      const timingMap = {};
+      data.forEach(d => {
+        const t = d.timing || "Not Specified";
+        timingMap[t] = (timingMap[t] || 0) + 1;
+      });
+      const sortedTimings = Object.keys(timingMap).sort((a, b) => timingMap[b] - timingMap[a]);
+
+      if (charts.timingChart) charts.timingChart.destroy();
+      charts.timingChart = new Chart(document.getElementById("timingChart"), {
+        type: "bar",
+        data: {
+          labels: sortedTimings.map(t => t.length > 26 ? t.slice(0, 24) + "..." : t),
+          datasets: [{
+            label: "Cases",
+            data: sortedTimings.map(t => timingMap[t]),
+            backgroundColor: "#0284c7",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { beginAtZero: true, ticks: { stepSize: 1 } },
+            y: { grid: { display: false } }
+          },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              anchor: "end",
+              align: "end",
+              color: "#1e293b",
+              font: { weight: "bold", size: 11 }
+            }
+          }
+        }
+      });
+    }
+
+    function renderBlockSummary(data) {
+      const map = {};
+      data.forEach(d => {
+        if (!map[d.block]) {
+          map[d.block] = { total: 0, facility: 0, transit: 0, home: 0, yes: 0, no: 0 };
+        }
+        map[d.block].total++;
+        if (d.place === "Health Facility") map[d.block].facility++;
+        else if (d.place === "Transit") map[d.block].transit++;
+        else if (d.place === "Home") map[d.block].home++;
+
+        if (d.audit === "Yes") map[d.block].yes++;
+        else map[d.block].no++;
+      });
+
+      const blocks = Object.keys(map).sort((a, b) => map[b].total - map[a].total);
+      const tbody = document.getElementById("blockSummaryBody");
+
+      if (!blocks.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-6 text-slate-400">No records match current filters</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = blocks.map(b => {
+        const s = map[b];
+        const pct = Math.round((s.yes / s.total) * 100);
+        const badgeColor = pct === 100 ? "bg-emerald-100 text-emerald-800" : (pct >= 50 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800");
+        return `
+          <tr data-block="${b}" class="block-row hover:bg-rose-50/70 cursor-pointer transition">
+            <td class="py-2.5 px-4 font-bold text-slate-800">${b}</td>
+            <td class="py-2.5 px-3 text-center font-extrabold text-rose-800">${s.total}</td>
+            <td class="py-2.5 px-3 text-center text-blue-700 font-semibold">${s.facility}</td>
+            <td class="py-2.5 px-3 text-center text-purple-700 font-semibold">${s.transit}</td>
+            <td class="py-2.5 px-3 text-center text-slate-700 font-semibold">${s.home}</td>
+            <td class="py-2.5 px-3 text-center text-emerald-700 font-bold">${s.yes}</td>
+            <td class="py-2.5 px-3 text-center text-amber-600 font-bold">${s.no}</td>
+            <td class="py-2.5 px-4 text-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeColor}">${pct}%</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".block-row").forEach(tr => {
+        tr.addEventListener("click", () => {
+          const blk = tr.getAttribute("data-block");
+          const sel = document.getElementById("filterBlock");
+          sel.value = (sel.value === blk) ? "ALL" : blk;
+          applyFilters();
+        });
+      });
+    }
+
+    function renderCaseTable(data) {
+      document.getElementById("caseCountLabel").textContent = data.length;
+      const tbody = document.getElementById("caseTableBody");
+
+      if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">कोई केस नहीं मिला</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map((r, idx) => {
+        const auditBadge = r.audit === "Yes"
+          ? `<span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold text-[11px]">Yes</span>`
+          : `<span class="bg-rose-100 text-rose-800 px-2.5 py-0.5 rounded-full font-bold text-[11px]">No</span>`;
+
+        const placeBadge = r.place === "Transit"
+          ? `<span class="text-purple-700 font-bold">Transit</span>`
+          : (r.place === "Home" ? `<span class="text-slate-700 font-bold">Home</span>` : `<span class="text-blue-700 font-bold">Health Facility</span>`);
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-semibold text-slate-500">${r.sno || idx + 1}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800">${r.block}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900">${r.name}</div>
+              <div class="text-[11px] text-slate-500">W/o ${r.husband}</div>
+            </td>
+            <td class="py-2.5 px-2 text-center font-semibold">${r.age || "-"}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-700 whitespace-nowrap">${r.deathDate}</td>
+            <td class="py-2.5 px-3">
+              <div>${placeBadge}</div>
+              <div class="text-[11px] text-slate-500">${r.facility}</div>
+            </td>
+            <td class="py-2.5 px-3 text-slate-700">${r.timing}</td>
+            <td class="py-2.5 px-3">
+              <span class="font-semibold ${r.cause === "Not Specified" ? "text-slate-400 italic" : "text-rose-800"}">${r.cause}</span>
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="font-medium text-slate-800">${r.reportingPerson}</div>
+              <div class="text-[11px] text-slate-400">${r.designation !== "-" ? r.designation : ""}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center">${auditBadge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Attach Filter Listeners
+    ["filterBlock", "filterAudit", "filterPlace", "filterTiming"].forEach(id => {
+      document.getElementById(id).addEventListener("change", applyFilters);
+    });
+    document.getElementById("searchInput").addEventListener("keyup", applyFilters);
+    document.getElementById("resetFilterBtn").addEventListener("click", () => {
+      document.getElementById("filterBlock").value = "ALL";
+      document.getElementById("filterAudit").value = "ALL";
+      document.getElementById("filterPlace").value = "ALL";
+      document.getElementById("filterTiming").value = "ALL";
+      document.getElementById("searchInput").value = "";
+      applyFilters();
+    });
+
+    // Realtime Firebase Listener
+    lucide.createIcons();
+    onValue(mdsrRef, (snap) => {
+      const val = snap.val();
+      if (val && Array.isArray(val.records) && val.records.length > 0) {
+        rawRecords = val.records;
+        document.getElementById("lastUpdatedBadge").textContent = `Updated: ${val.updatedAt || "Latest"} (${rawRecords.length} Cases)`;
+      } else {
+        document.getElementById("lastUpdatedBadge").textContent = "Snapshot: 24-06-2026 (21 Cases)";
+      }
+      populateFilters();
+      applyFilters();
+    }, () => {
+      document.getElementById("lastUpdatedBadge").textContent = "Snapshot: 24-06-2026 (21 Cases)";
+      populateFilters();
+      applyFilters();
+    });
+  </script>
+</body>
+</html>

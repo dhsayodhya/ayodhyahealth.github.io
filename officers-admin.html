@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>अधिकारी प्रबंधन & 2FA OTP — NHM अयोध्या</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+      background-color: #f1f5f9;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen antialiased">
+
+  <!-- ADMIN GATE OVERLAY -->
+  <div id="adminAuthGate" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-900 to-indigo-950 px-6 py-5 text-white flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-400 to-teal-400 flex items-center justify-center text-slate-950 font-black text-sm shadow">
+          NHM
+        </div>
+        <div>
+          <h2 class="text-base font-extrabold tracking-tight">अधिकारी सुरक्षा प्रबंधन — NHM अयोध्या</h2>
+          <p class="text-xs text-indigo-200 mt-0.5">Master Admin Verification Required</p>
+        </div>
+      </div>
+
+      <form id="adminUnlockForm" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">👮 Admin Username / ID</label>
+          <input type="text" id="gateUser" value="admin" required
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">🔑 Master Password</label>
+          <input type="password" id="gatePass" required placeholder="Master Admin पासवर्ड दर्ज करें"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div id="gateErr" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+        <button type="submit"
+          class="w-full py-3 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold rounded-xl shadow-md transition">
+          🔓 अधिकारी प्रबंधन खोलें →
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-500">
+          <a href="admin.html" class="font-bold text-teal-700 hover:underline">← Master Data Uploader</a>
+          <a href="portal.html" class="font-bold text-slate-600 hover:underline">Program Review Portal →</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT SHELL -->
+  <div id="mainAdminShell" class="hidden">
+    <header class="bg-slate-900 text-white shadow-md">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-400 to-teal-400 flex items-center justify-center text-slate-950 font-black text-xs shadow">
+            2FA
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold">अधिकारी लॉगिन एवं 2-Step OTP प्रबंधन — NHM अयोध्या</h1>
+            <p class="text-xs text-slate-300">District &amp; Block Officer IDs, Password Hashing, Google Authenticator QR &amp; OTP Control</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="admin.html" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-bold rounded-lg border border-slate-700">
+            ⚙️ Master Uploader
+          </a>
+          <a href="portal.html" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-bold rounded-lg shadow">
+            🏛️ Program Review Portal →
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+      <!-- KPI SUMMARY STRIP -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-indigo-600"></div>
+          <div class="text-xs font-bold text-slate-500">कुल पंजीकृत अधिकारी</div>
+          <div id="statTotalOfficers" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          <div id="statRoleSplit" class="text-[11px] text-slate-500 mt-0.5">District: 0 | Block: 0</div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-emerald-600"></div>
+          <div class="text-xs font-bold text-slate-500">2-Step OTP सक्रिय (Enabled)</div>
+          <div id="statOtpEnabled" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
+          <div class="text-[11px] text-emerald-600 mt-0.5">Authenticator / Email 2FA</div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-amber-500"></div>
+          <div class="text-xs font-bold text-slate-500">केवल पासवर्ड (OTP Pending)</div>
+          <div id="statOtpDisabled" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">1-Click में OTP चालू करें</div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+          <div class="absolute top-0 left-0 w-1 h-full bg-teal-600"></div>
+          <div class="text-xs font-bold text-slate-500">SHA-256 Encrypted</div>
+          <div id="statHashedCount" class="text-2xl font-extrabold text-teal-700 mt-1">0</div>
+          <div class="text-[11px] text-teal-600 mt-0.5">Encrypted Password Records</div>
+        </div>
+      </div>
+
+      <!-- ADD / EDIT OFFICER + 2FA SETUP CARD -->
+      <section class="bg-white p-6 rounded-2xl border border-indigo-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 id="formHeading" class="text-base font-extrabold text-indigo-950">➕ नया अधिकारी जोड़ें / 2FA OTP कॉन्फ़िगर करें</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">सभी 11 विकास खण्ड, Urban एवं जनपद स्तर के अधिकारियों के लिए सुरक्षित लॉगिन व Authenticator QR बनाएं</p>
+          </div>
+          <button type="button" id="resetFormBtn" class="hidden px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+            ✕ नया फॉर्म साफ़ करें
+          </button>
+        </div>
+
+        <form id="officerForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <input type="hidden" id="editOfficerKey" value="" />
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">👮 Officer ID / Mobile / Username *</label>
+            <input type="text" id="offId" required placeholder="उदा. moic_bikapur या 9415XXXXXX"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">📛 अधिकारी का पूरा नाम (Officer Name) *</label>
+            <input type="text" id="offName" required placeholder="उदा. Dr. R. K. Verma (MOIC)"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🏛️ स्तर एवं कार्यक्षेत्र (Role &amp; Block) *</label>
+            <select id="offScope" required
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="DISTRICT|ALL">DISTRICT LEVEL (जनपद अयोध्या - सभी ब्लॉक)</option>
+              <option value="BLOCK|Amaniganj">BLOCK: Amaniganj</option>
+              <option value="BLOCK|Bikapur">BLOCK: Bikapur</option>
+              <option value="BLOCK|Haringtonganj">BLOCK: Haringtonganj</option>
+              <option value="BLOCK|Masodha">BLOCK: Masodha</option>
+              <option value="BLOCK|Mawai">BLOCK: Mawai</option>
+              <option value="BLOCK|Maya Bazar">BLOCK: Maya Bazar</option>
+              <option value="BLOCK|Milkipur">BLOCK: Milkipur</option>
+              <option value="BLOCK|Pura Bazar">BLOCK: Pura Bazar</option>
+              <option value="BLOCK|Rudauli">BLOCK: Rudauli</option>
+              <option value="BLOCK|Sohawal">BLOCK: Sohawal</option>
+              <option value="BLOCK|Tarun">BLOCK: Tarun</option>
+              <option value="BLOCK|Urban">BLOCK: Urban (अयोध्या नगरीय)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🔑 Password / PIN *</label>
+            <input type="text" id="offPassword" required placeholder="नया पासवर्ड या PIN दर्ज करें"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">📧 Email ID (Email OTP हेतु वैकल्पिक)</label>
+            <input type="email" id="offEmail" placeholder="officer@upnrhm.gov.in / gmail.com"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">🛡️ 2-Step OTP सुरक्षा स्थिति</label>
+            <select id="offOtpMode"
+              class="w-full px-3 py-2 border border-emerald-300 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="TOTP">✅ ON — Google Authenticator App (Offline 6-Digit OTP)</option>
+              <option value="EMAIL">📧 ON — Email 6-Digit OTP (Apps Script Mailer)</option>
+              <option value="OFF">⚪ OFF — केवल Password लॉगिन</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+              <span>🔐 Authenticator Secret Key:</span>
+              <code id="previewTotpSecret" class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-mono font-bold text-indigo-800">AUTO-GENERATED</code>
+              <button type="button" id="regenSecretBtn" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200">
+                🔄 नई Secret Key बनाएं
+              </button>
+            </div>
+
+            <button type="submit" id="saveOfficerBtn"
+              class="px-6 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold rounded-xl shadow transition">
+              💾 अधिकारी सेव करें एवं QR देखें →
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- OFFICERS DIRECTORY TABLE -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">📋 पंजीकृत अधिकारियों की सूची एवं लाइव OTP नियंत्रण</h3>
+            <p class="text-[11px] text-slate-500">किसी भी अधिकारी का OTP एक क्लिक में ON/OFF करें या Google Authenticator QR Code दिखाएं</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="searchOfficerInput" placeholder="🔍 नाम, ID या ब्लॉक खोजें..."
+              class="px-3 py-1.5 border border-slate-300 rounded-xl text-xs bg-white w-56" />
+            <button type="button" id="bulkEnableOtpBtn"
+              class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs transition">
+              🛡️ सभी के लिए 2FA OTP चालू करें
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-900 text-white">
+              <tr>
+                <th class="p-3">#</th>
+                <th class="p-3">Officer ID</th>
+                <th class="p-3">अधिकारी का नाम</th>
+                <th class="p-3">स्तर / Block</th>
+                <th class="p-3">Email</th>
+                <th class="p-3 text-center">2FA OTP स्थिति</th>
+                <th class="p-3 text-center">Authenticator QR</th>
+                <th class="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="officersTableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="8" class="p-6 text-center text-slate-400">डेटा लोड हो रहा है...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- OPTIONAL APPS SCRIPT EMAIL OTP SETUP NOTE -->
+      <section class="bg-white p-5 rounded-2xl border border-teal-200 shadow-sm space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <h3 class="font-extrabold text-teal-950">💡 Google Authenticator (Offline OTP) vs Email OTP — उपयोग निर्देश</h3>
+          <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Zero-Cost Security</span>
+        </div>
+        <ul class="list-disc pl-5 space-y-1 text-slate-600 text-[11px]">
+          <li><strong>Google Authenticator (सर्वश्रेष्ठ व बिना इंटरनेट/SMS शुल्क):</strong> अधिकारी के सामने बने <b>📱 QR Code</b> पर क्लिक करें। अधिकारी अपने मोबाइल में <b>Google Authenticator</b> या <b>Microsoft Authenticator</b> ऐप से उस QR को स्कैन कर लें। इसके बाद <code>portal.html</code> पर लॉगिन करते ही ऐप में दिखने वाला 6-अंकों का OTP मांगा जाएगा।</li>
+          <li><strong>Email OTP (वैकल्पिक):</strong> यदि आप Email पर OTP भेजना चाहते हैं, तो नीचे दिए गए 6-लाइन के Google Apps Script को Web App (Anyone access) के रूप में Deploy करें और उसका URL <code>portal.html</code> में <code>OTP_MAILER_WEBHOOK</code> वेरिएबल में पेस्ट कर दें:</li>
+        </ul>
+        <pre class="p-3 rounded-xl bg-slate-950 text-teal-300 text-[11px] overflow-x-auto font-mono">function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  MailApp.sendEmail(d.email, "NHM Ayodhya Portal OTP: " + d.otp,
+    "Namaste " + d.name + ",\n\nAapka Program Review Portal login OTP hai: " + d.otp + "\nYeh OTP 5 minute tak maanya hai.");
+  return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- QR CODE MODAL FOR OFFICER AUTHENTICATOR SETUP -->
+  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-900 to-teal-900 px-5 py-4 text-white flex justify-between items-center">
+        <div>
+          <h3 class="text-sm font-extrabold">📱 Google Authenticator सेटअप</h3>
+          <p id="qrOfficerLabel" class="text-[11px] text-teal-200">Officer</p>
+        </div>
+        <button type="button" onclick="closeQrModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs">✕</button>
+      </div>
+
+      <div class="p-5 flex flex-col items-center text-center space-y-3">
+        <div id="qrCanvasWrap" class="p-3 bg-white border-2 border-teal-600 rounded-2xl shadow-inner"></div>
+        <p class="text-[11px] text-slate-600">
+          मोबाइल में <b>Google Authenticator</b> खोलें → <b>+ (Scan a QR code)</b> दबाएं और इसे स्कैन करें।
+        </p>
+        <div class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-[10px] font-bold text-slate-500">Manual Setup Key (यदि स्कैन न हो सके)</div>
+          <div id="qrSecretText" class="font-mono text-xs font-extrabold text-indigo-800 tracking-wider mt-0.5 select-all">—</div>
+        </div>
+        <button type="button" onclick="closeQrModal()"
+          class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold rounded-xl">
+          पूर्ण (Close)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAoqdHg4LAPSfhsU0gLbyAtSp7uIUUg0UQ",
+      authDomain: "asha-payment.firebaseapp.com",
+      databaseURL: "https://asha-payment-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "asha-payment",
+      storageBucket: "asha-payment.firebasestorage.app",
+      messagingSenderId: "117935142167",
+      appId: "1:117935142167:web:e1d5bb9da9f567594eb352",
+      measurementId: "G-43YGRC5CKL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const officersRef = ref(db, "asha_portal_v2/officers");
+
+    let officersMap = {};
+    let currentSecret = generateBase32Secret(16);
+
+    function generateBase32Secret(len = 16) {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const rnd = new Uint8Array(len);
+      crypto.getRandomValues(rnd);
+      let out = "";
+      for (let i = 0; i < len; i++) out += chars[rnd[i] % 32];
+      return out;
+    }
+
+    async function sha256Hex(text) {
+      const enc = new TextEncoder().encode(String(text));
+      const buf = await crypto.subtle.digest("SHA-256", enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function safeFirebaseKey(str) {
+      return String(str || "").replace(/[.#$\[\]\/\\]/g, "_").trim().toLowerCase();
+    }
+
+    document.getElementById("previewTotpSecret").textContent = currentSecret;
+
+    document.getElementById("regenSecretBtn").addEventListener("click", () => {
+      currentSecret = generateBase32Secret(16);
+      document.getElementById("previewTotpSecret").textContent = currentSecret;
+    });
+
+    // Admin Gate Unlock
+    document.getElementById("adminUnlockForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const u = document.getElementById("gateUser").value.trim().toLowerCase();
+      const p = document.getElementById("gatePass").value.trim();
+      const err = document.getElementById("gateErr");
+      err.classList.add("hidden");
+
+      let ok = (u === "admin" && p === "nhm@2026");
+      if (!ok) {
+        const snap = await get(officersRef);
+        if (snap.exists()) {
+          for (const [k, o] of Object.entries(snap.val() || {})) {
+            const role = String(o.role || "").toUpperCase();
+            const ids = [k, o.id, o.userId, o.username].filter(Boolean).map(x => String(x).trim().toLowerCase());
+            if (role === "DISTRICT" && ids.includes(u) && String(o.password || "").trim() === p) {
+              ok = true;
+              break;
+            }
+          }
+        }
+      }
+
+      if (ok) {
+        sessionStorage.setItem("nhm_officers_admin_unlocked", "1");
+        document.getElementById("adminAuthGate").classList.add("hidden");
+        document.getElementById("mainAdminShell").classList.remove("hidden");
+        loadOfficers();
+      } else {
+        err.textContent = "❌ गलत Master Admin Username या Password।";
+        err.classList.remove("hidden");
+      }
+    });
+
+    if (sessionStorage.getItem("nhm_officers_admin_unlocked") === "1") {
+      document.getElementById("adminAuthGate").classList.add("hidden");
+      document.getElementById("mainAdminShell").classList.remove("hidden");
+      loadOfficers();
+    }
+
+    async function loadOfficers() {
+      const snap = await get(officersRef);
+      officersMap = snap.exists() ? (snap.val() || {}) : {};
+      renderOfficersTable();
+    }
+
+    function renderOfficersTable() {
+      const q = document.getElementById("searchOfficerInput").value.trim().toLowerCase();
+      const entries = Object.entries(officersMap);
+
+      let distCnt = 0, blkCnt = 0, otpOnCnt = 0, hashedCnt = 0;
+      entries.forEach(([, o]) => {
+        const isDist = String(o.role || "").toUpperCase() === "DISTRICT" || String(o.block || "").toUpperCase() === "ALL";
+        if (isDist) distCnt++; else blkCnt++;
+        if (o.otpRequired || o.totpSecret) otpOnCnt++;
+        if (o.passwordHash) hashedCnt++;
+      });
+
+      document.getElementById("statTotalOfficers").textContent = entries.length;
+      document.getElementById("statRoleSplit").textContent = `District: ${distCnt} | Block: ${blkCnt}`;
+      document.getElementById("statOtpEnabled").textContent = otpOnCnt;
+      document.getElementById("statOtpDisabled").textContent = Math.max(0, entries.length - otpOnCnt);
+      document.getElementById("statHashedCount").textContent = hashedCnt;
+
+      const filtered = entries.filter(([key, o]) => {
+        if (!q) return true;
+        return [key, o.id, o.name, o.block, o.role, o.email].join(" ").toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById("officersTableBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">कोई अधिकारी रिकॉर्ड नहीं मिला। ऊपर फॉर्म से नया अधिकारी जोड़ें।</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(([key, o], idx) => {
+        const isDist = String(o.role || "").toUpperCase() === "DISTRICT" || String(o.block || "").toUpperCase() === "ALL";
+        const scopeLabel = isDist ? "DISTRICT (ALL)" : `BLOCK: ${o.block || "-"}`;
+        const isOtpOn = Boolean(o.otpRequired || o.totpSecret);
+        const otpType = o.totpSecret ? "Authenticator App" : (o.otpRequired ? "Email OTP" : "Password Only");
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 text-slate-400 font-semibold">${idx + 1}</td>
+            <td class="p-3 font-mono font-bold text-slate-900">${o.id || key}</td>
+            <td class="p-3 font-bold text-slate-800">${o.name || key}</td>
+            <td class="p-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isDist ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}">
+                ${scopeLabel}
+              </span>
+            </td>
+            <td class="p-3 text-slate-600">${o.email || "—"}</td>
+            <td class="p-3 text-center">
+              <button type="button" onclick="toggleOfficerOtp('${key}')"
+                class="px-3 py-1 rounded-full text-[10px] font-extrabold transition ${isOtpOn ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-amber-100 hover:text-amber-800'}">
+                ${isOtpOn ? `🛡️ ON (${otpType})` : '⚪ OFF — Enable OTP'}
+              </button>
+            </td>
+            <td class="p-3 text-center">
+              ${o.totpSecret
+                ? `<button type="button" onclick="openQrModal('${key}')" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[10px] font-extrabold">📱 Show QR</button>`
+                : `<span class="text-[10px] text-slate-400">—</span>`}
+            </td>
+            <td class="p-3 text-right space-x-1.5 whitespace-nowrap">
+              <button type="button" onclick="editOfficer('${key}')"
+                class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[10px] font-bold">
+                ✏️ Edit
+              </button>
+              <button type="button" onclick="deleteOfficer('${key}')"
+                class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[10px] font-bold">
+                🗑️
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("searchOfficerInput").addEventListener("input", renderOfficersTable);
+
+    // Save Officer (Create or Update)
+    document.getElementById("officerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editKey = document.getElementById("editOfficerKey").value.trim();
+      const rawId = document.getElementById("offId").value.trim();
+      const name = document.getElementById("offName").value.trim();
+      const [role, block] = document.getElementById("offScope").value.split("|");
+      const pwd = document.getElementById("offPassword").value.trim();
+      const email = document.getElementById("offEmail").value.trim();
+      const otpMode = document.getElementById("offOtpMode").value;
+
+      const key = editKey || safeFirebaseKey(rawId);
+      if (!key) return alert("कृपया वैध Officer ID दर्ज करें।");
+
+      const pwdHash = await sha256Hex(pwd);
+      const record = {
+        id: rawId,
+        name,
+        role,
+        block,
+        password: pwd,
+        passwordHash: pwdHash,
+        email,
+        otpRequired: otpMode !== "OFF",
+        totpSecret: otpMode === "TOTP" ? currentSecret : ""
+      };
+
+      await set(ref(db, `asha_portal_v2/officers/${key}`), record);
+      officersMap[key] = record;
+      renderOfficersTable();
+
+      if (otpMode === "TOTP") {
+        window.openQrModal(key);
+      } else {
+        alert(`✅ अधिकारी "${name}" सफलतापूर्वक सेव हो गए!`);
+      }
+
+      resetForm();
+    });
+
+    function resetForm() {
+      document.getElementById("editOfficerKey").value = "";
+      document.getElementById("officerForm").reset();
+      document.getElementById("formHeading").textContent = "➕ नया अधिकारी जोड़ें / 2FA OTP कॉन्फ़िगर करें";
+      document.getElementById("resetFormBtn").classList.add("hidden");
+      currentSecret = generateBase32Secret(16);
+      document.getElementById("previewTotpSecret").textContent = currentSecret;
+    }
+
+    document.getElementById("resetFormBtn").addEventListener("click", resetForm);
+
+    window.editOfficer = function(key) {
+      const o = officersMap[key];
+      if (!o) return;
+      document.getElementById("editOfficerKey").value = key;
+      document.getElementById("offId").value = o.id || key;
+      document.getElementById("offName").value = o.name || "";
+      const isDist = String(o.role || "").toUpperCase() === "DISTRICT" || String(o.block || "").toUpperCase() === "ALL";
+      document.getElementById("offScope").value = isDist ? "DISTRICT|ALL" : `BLOCK|${o.block || "Amaniganj"}`;
+      document.getElementById("offPassword").value = o.password || "";
+      document.getElementById("offEmail").value = o.email || "";
+
+      if (o.totpSecret) {
+        document.getElementById("offOtpMode").value = "TOTP";
+        currentSecret = o.totpSecret;
+      } else if (o.otpRequired) {
+        document.getElementById("offOtpMode").value = "EMAIL";
+        currentSecret = generateBase32Secret(16);
+      } else {
+        document.getElementById("offOtpMode").value = "OFF";
+        currentSecret = generateBase32Secret(16);
+      }
+      document.getElementById("previewTotpSecret").textContent = currentSecret;
+      document.getElementById("formHeading").textContent = `✏️ संपादित करें: ${o.name || key}`;
+      document.getElementById("resetFormBtn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.toggleOfficerOtp = async function(key) {
+      const o = officersMap[key];
+      if (!o) return;
+      const currentlyOn = Boolean(o.otpRequired || o.totpSecret);
+
+      if (currentlyOn) {
+        await update(ref(db, `asha_portal_v2/officers/${key}`), {
+          otpRequired: false,
+          totpSecret: ""
+        });
+        o.otpRequired = false;
+        o.totpSecret = "";
+        renderOfficersTable();
+      } else {
+        const newSec = generateBase32Secret(16);
+        await update(ref(db, `asha_portal_v2/officers/${key}`), {
+          otpRequired: true,
+          totpSecret: newSec
+        });
+        o.otpRequired = true;
+        o.totpSecret = newSec;
+        renderOfficersTable();
+        window.openQrModal(key);
+      }
+    };
+
+    document.getElementById("bulkEnableOtpBtn").addEventListener("click", async () => {
+      const entries = Object.entries(officersMap);
+      if (!entries.length) return;
+      if (!confirm(`क्या आप सभी ${entries.length} अधिकारियों के लिए Google Authenticator 2FA OTP चालू करना चाहते हैं?`)) return;
+
+      const updates = {};
+      for (const [key, o] of entries) {
+        const sec = o.totpSecret || generateBase32Secret(16);
+        updates[`${key}/otpRequired`] = true;
+        updates[`${key}/totpSecret`] = sec;
+        o.otpRequired = true;
+        o.totpSecret = sec;
+      }
+      await update(officersRef, updates);
+      renderOfficersTable();
+      alert("✅ सभी अधिकारियों के लिए 2FA OTP सक्रिय कर दिया गया है! प्रत्येक अधिकारी के सामने 'Show QR' दबाकर उनका मोबाइल लिंक करें।");
+    });
+
+    window.deleteOfficer = async function(key) {
+      const o = officersMap[key];
+      if (!confirm(`क्या आप अधिकारी "${o?.name || key}" को हटाना चाहते हैं?`)) return;
+      await remove(ref(db, `asha_portal_v2/officers/${key}`));
+      delete officersMap[key];
+      renderOfficersTable();
+    };
+
+    window.openQrModal = function(key) {
+      const o = officersMap[key];
+      if (!o || !o.totpSecret) return;
+
+      const label = `${o.name || key} (${o.block || "District"})`;
+      document.getElementById("qrOfficerLabel").textContent = label;
+      document.getElementById("qrSecretText").textContent = o.totpSecret;
+
+      const issuer = encodeURIComponent("NHM Ayodhya Portal");
+      const account = encodeURIComponent(o.id || key);
+      const otpAuthUri = `otpauth://totp/${issuer}:${account}?secret=${o.totpSecret}&issuer=${issuer}&digits=6&period=30`;
+
+      const wrap = document.getElementById("qrCanvasWrap");
+      wrap.innerHTML = "";
+      new QRCode(wrap, {
+        text: otpAuthUri,
+        width: 190,
+        height: 190,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      document.getElementById("qrModal").classList.remove("hidden");
+    };
+
+    window.closeQrModal = function() {
+      document.getElementById("qrModal").classList.add("hidden");
+    };
+  </script>
+</body>
+</html>

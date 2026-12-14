@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NCD Screening समीक्षा — Program Review Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans antialiased">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-gradient-to-r from-slate-900 via-slate-800 to-rose-950 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <a href="portal.html" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-xs font-bold rounded-xl border border-white/15 transition">
+          ← पोर्टल होम
+        </a>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">❤️ NCD Screening एवं कंपोजिट स्कोरिंग डैशबोर्ड</h1>
+            <span class="hidden sm:inline-block text-[10px] bg-rose-500/20 text-rose-200 border border-rose-400/30 px-2 py-0.5 rounded-full font-bold">
+              NHM अयोध्या
+            </span>
+          </div>
+          <p id="reportSubtitle" class="text-[11px] text-slate-300 mt-0.5">Ayodhya - NCD Composite Scoring Report (18-Nov-26)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select id="unitFilter" class="bg-slate-800/90 text-white text-xs font-semibold px-3 py-2 rounded-xl border border-slate-600 focus:border-rose-400 focus:outline-none">
+          <option value="ALL">समस्त जनपद अयोध्या (11 ब्लॉक + Urban DHQ)</option>
+        </select>
+        <a href="admin.html" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-xs font-bold rounded-xl shadow transition">
+          + Excel अपलोड
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- 6 KPI SUMMARY CARDS -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5" id="kpiCards"></div>
+
+    <!-- DEDICATED ANM, CHO & MO LOGIN STATUS SECTION -->
+    <section class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">👩‍⚕️ ANM, CHO एवं MO का अलग-अलग लॉगिन / सक्रियता स्टेटस (10% वेटेज)</h2>
+          <p id="staffUnitSubtitle" class="text-[11px] text-slate-500">चयनित इकाई: समस्त जनपद अयोध्या — कुल बनाम सक्रिय एवं निष्क्रिय संख्या</p>
+        </div>
+        <div class="flex gap-2 text-[10px] font-bold">
+          <span class="px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200">ANM (2.5%)</span>
+          <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200">CHO (2.5%)</span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200">MO (5.0%)</span>
+        </div>
+      </div>
+
+      <!-- 3 Separate Login Status Cards for ANM, CHO, MO -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="staffLoginCards"></div>
+
+      <!-- Block-wise ANM / CHO / MO Comparison Chart -->
+      <div class="pt-2">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wide">ब्लॉक-वार ANM, CHO एवं MO लॉगिन सक्रियता (%) तुलना</h3>
+          <span class="text-[10px] text-slate-500 font-semibold">लक्ष्य: 100% सक्रिय लॉगिन</span>
+        </div>
+        <div class="h-72">
+          <canvas id="staffComparisonChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- NCD CARE CASCADE -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2.5">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900">NCD केयर कैस्केड (स्क्रीनिंग से नियंत्रण तक)</h2>
+          <p id="cascadeUnitLabel" class="text-[11px] text-slate-500">चयनित इकाई: समस्त जनपद अयोध्या</p>
+        </div>
+        <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">लक्ष्य: 30+ आयु वर्ग (12.5% FY26-27)</span>
+      </div>
+      <div id="cascadeBars" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5"></div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Chart 1: Composite Score Ranking -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex justify-between items-center mb-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">ब्लॉक-वार कंपोजिट स्कोर (%) रैंकिंग</h2>
+            <p class="text-[11px] text-slate-500">जनपद औसत: 26.58% (100 अंकों के आधार पर)</p>
+          </div>
+          <div class="flex gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">≥30%</span>
+            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800">25-30%</span>
+            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">&lt;25%</span>
+          </div>
+        </div>
+        <div class="h-80">
+          <canvas id="scoreChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Suspected & Referred (%) vs Under Treatment (%) -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex justify-between items-center mb-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">संदिग्ध एवं रेफर (%) बनाम Under Treatment (%)</h2>
+            <p class="text-[11px] text-slate-500">रेफरल पहचान (5% वेटेज) एवं उपचार कवरेज (40% वेटेज)</p>
+          </div>
+        </div>
+        <div class="h-80">
+          <canvas id="referTreatmentChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOCK-WISE STAFF LOGIN STATUS TABLE (ANM / CHO / MO) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 bg-slate-50 border-b border-slate-200">
+        <h2 class="text-sm font-extrabold text-slate-900">ब्लॉक-वार ANM, CHO एवं MO लॉगिन स्टेटस विवरण</h2>
+        <p class="text-[11px] text-slate-500">प्रत्येक कैडर के कुल पद, सक्रिय लॉगिन (Done/Examined), निष्क्रिय संख्या एवं प्रतिशत</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-800 text-white text-[11px] uppercase">
+            <tr>
+              <th rowspan="2" class="px-3 py-2.5 border-r border-slate-700">ब्लॉक / इकाई</th>
+              <th colspan="4" class="px-3 py-2 text-center bg-cyan-950 border-r border-slate-700">ANM लॉगिन स्टेटस (2.5%)</th>
+              <th colspan="4" class="px-3 py-2 text-center bg-purple-950 border-r border-slate-700">CHO लॉगिन स्टेटस (2.5%)</th>
+              <th colspan="4" class="px-3 py-2 text-center bg-rose-950">MO लॉगिन स्टेटस (5.0%)</th>
+            </tr>
+            <tr class="text-[10px] bg-slate-900">
+              <th class="px-2 py-2 text-right">कुल</th>
+              <th class="px-2 py-2 text-right text-emerald-300">सक्रिय</th>
+              <th class="px-2 py-2 text-right text-rose-300">निष्क्रिय</th>
+              <th class="px-2 py-2 text-right border-r border-slate-700">%</th>
+              <th class="px-2 py-2 text-right">कुल</th>
+              <th class="px-2 py-2 text-right text-emerald-300">सक्रिय</th>
+              <th class="px-2 py-2 text-right text-rose-300">निष्क्रिय</th>
+              <th class="px-2 py-2 text-right border-r border-slate-700">%</th>
+              <th class="px-2 py-2 text-right">कुल</th>
+              <th class="px-2 py-2 text-right text-emerald-300">सक्रिय</th>
+              <th class="px-2 py-2 text-right text-rose-300">निष्क्रिय</th>
+              <th class="px-2 py-2 text-right">%</th>
+            </tr>
+          </thead>
+          <tbody id="staffTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DETAILED OVERALL RANKING TABLE -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900">ब्लॉक-वार समग्र NCD प्रगति एवं रैंकिंग तालिका</h2>
+          <p class="text-[11px] text-slate-500">Suspected &amp; Referred (%), Treatment (%), Follow-Up एवं कंपोजिट स्कोर</p>
+        </div>
+        <select id="sortSelect" class="text-xs font-semibold border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none">
+          <option value="score">क्रम: कंपोजिट स्कोर (उच्चतम पहले)</option>
+          <option value="referPct">क्रम: Suspected &amp; Referred % (उच्चतम पहले)</option>
+          <option value="treatmentPct">क्रम: Under Treatment % (उच्चतम पहले)</option>
+          <option value="htnPct">क्रम: HTN स्क्रीनिंग % (उच्चतम पहले)</option>
+        </select>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+            <tr>
+              <th class="px-3 py-3 text-center">रैंक</th>
+              <th class="px-3 py-3">ब्लॉक / इकाई</th>
+              <th class="px-3 py-3 text-right">30+ जनसंख्या</th>
+              <th class="px-3 py-3 text-right">FY26-27 लक्ष्य</th>
+              <th class="px-3 py-3 text-right">HTN स्क्रीनिंग</th>
+              <th class="px-3 py-3 text-right">DM स्क्रीनिंग</th>
+              <th class="px-3 py-3 text-right bg-amber-950/60">संदिग्ध / रेफर (%)</th>
+              <th class="px-3 py-3 text-right">Under Treatment (%)</th>
+              <th class="px-3 py-3 text-right">Follow-Up</th>
+              <th class="px-3 py-3 text-right">Control</th>
+              <th class="px-3 py-3 text-right bg-rose-900">कंपोजिट स्कोर</th>
+            </tr>
+          </thead>
+          <tbody id="ncdTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    if (window.ChartDataLabels) {
+      Chart.register(ChartDataLabels);
+    }
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAoqdHg4LAPSfhsU0gLbyAtSp7uIUUg0UQ",
+      authDomain: "asha-payment.firebaseapp.com",
+      databaseURL: "https://asha-payment-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "asha-payment",
+      storageBucket: "asha-payment.firebasestorage.app",
+      messagingSenderId: "117935142167",
+      appId: "1:117935142167:web:e1d5bb9da9f567594eb352",
+      measurementId: "G-43YGRC5CKL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const saved = sessionStorage.getItem("nhm_ayodhya_officer");
+    const officer = saved ? JSON.parse(saved) : { role: "DISTRICT", block: "ALL" };
+
+    const FALLBACK_DATA = {
+      reportTitle: "Ayodhya - NCD Composite scoring and Ranking Report November-2026 (Data till 18-Nov-26)",
+      district: { unit: "Ayodhya", pop30: 1181764, targetFY: 147721, htn: 473376, htnPct: 40.06, dm: 473027, dmPct: 40.03, suspected: 40986, suspectedPct: 8.66, treatment: 18736, treatmentPct: 12.68, followUp: 720, control: 432, anmTotal: 396, anmDone: 260, anmPct: 65.66, choTotal: 199, choDone: 119, choPct: 59.80, moTotal: 63, moDone: 42, moPct: 66.67, score: 26.58 },
+      units: [
+        { rank: 1, unit: "Mawai", pop30: 78064, targetFY: 9758, htn: 31504, htnPct: 40.36, dm: 31499, dmPct: 40.35, suspected: 3216, suspectedPct: 10.21, treatment: 2358, treatmentPct: 24.16, followUp: 94, control: 66, anmTotal: 25, anmDone: 15, anmPct: 60.00, choTotal: 17, choDone: 12, choPct: 70.59, moTotal: 6, moDone: 3, moPct: 50.00, score: 31.21 },
+        { rank: 2, unit: "Poora Bazar", pop30: 92660, targetFY: 11583, htn: 46114, htnPct: 49.77, dm: 46108, dmPct: 49.76, suspected: 3818, suspectedPct: 8.28, treatment: 1614, treatmentPct: 13.93, followUp: 78, control: 70, anmTotal: 36, anmDone: 33, anmPct: 91.67, choTotal: 16, choDone: 9, choPct: 56.25, moTotal: 4, moDone: 3, moPct: 75.00, score: 30.91 },
+        { rank: 3, unit: "Rudauli", pop30: 113215, targetFY: 14152, htn: 54386, htnPct: 48.04, dm: 54235, dmPct: 47.90, suspected: 5246, suspectedPct: 9.67, treatment: 1945, treatmentPct: 13.74, followUp: 82, control: 42, anmTotal: 38, anmDone: 30, anmPct: 78.95, choTotal: 29, choDone: 18, choPct: 62.07, moTotal: 5, moDone: 4, moPct: 80.00, score: 30.80 },
+        { rank: 4, unit: "Khandasa", pop30: 83513, targetFY: 10439, htn: 29830, htnPct: 35.72, dm: 29827, dmPct: 35.72, suspected: 4244, suspectedPct: 14.23, treatment: 1983, treatmentPct: 19.00, followUp: 47, control: 35, anmTotal: 25, anmDone: 6, anmPct: 24.00, choTotal: 14, choDone: 8, choPct: 57.14, moTotal: 4, moDone: 4, moPct: 100.00, score: 30.21 },
+        { rank: 5, unit: "Bikapur", pop30: 96869, targetFY: 12109, htn: 40370, htnPct: 41.67, dm: 40302, dmPct: 41.60, suspected: 3773, suspectedPct: 9.36, treatment: 2879, treatmentPct: 23.78, followUp: 70, control: 41, anmTotal: 30, anmDone: 5, anmPct: 16.67, choTotal: 20, choDone: 12, choPct: 60.00, moTotal: 4, moDone: 2, moPct: 50.00, score: 29.70 },
+        { rank: 6, unit: "Masaudha", pop30: 109504, targetFY: 13688, htn: 47247, htnPct: 43.15, dm: 47217, dmPct: 43.12, suspected: 4210, suspectedPct: 8.92, treatment: 1607, treatmentPct: 11.74, followUp: 68, control: 28, anmTotal: 46, anmDone: 39, anmPct: 84.78, choTotal: 18, choDone: 12, choPct: 66.67, moTotal: 4, moDone: 2, moPct: 50.00, score: 27.03 },
+        { rank: 7, unit: "Maya Bazar", pop30: 100165, targetFY: 12521, htn: 45350, htnPct: 45.28, dm: 45355, dmPct: 45.28, suspected: 2723, suspectedPct: 6.00, treatment: 1036, treatmentPct: 8.27, followUp: 10, control: 3, anmTotal: 40, anmDone: 28, anmPct: 70.00, choTotal: 16, choDone: 11, choPct: 68.75, moTotal: 6, moDone: 4, moPct: 66.67, score: 25.72 },
+        { rank: 8, unit: "Sohawal", pop30: 101564, targetFY: 12696, htn: 42187, htnPct: 41.54, dm: 42093, dmPct: 41.44, suspected: 2875, suspectedPct: 6.83, treatment: 1402, treatmentPct: 11.04, followUp: 59, control: 44, anmTotal: 34, anmDone: 21, anmPct: 61.76, choTotal: 20, choDone: 12, choPct: 60.00, moTotal: 5, moDone: 3, moPct: 60.00, score: 25.32 },
+        { rank: 9, unit: "Haringtanganj", pop30: 86522, targetFY: 10815, htn: 32026, htnPct: 37.01, dm: 31964, dmPct: 36.94, suspected: 2113, suspectedPct: 6.61, treatment: 1127, treatmentPct: 10.42, followUp: 76, control: 28, anmTotal: 32, anmDone: 25, anmPct: 78.13, choTotal: 12, choDone: 8, choPct: 66.67, moTotal: 4, moDone: 3, moPct: 75.00, score: 25.02 },
+        { rank: 10, unit: "Milkipur", pop30: 95276, targetFY: 11910, htn: 43018, htnPct: 45.15, dm: 42974, dmPct: 45.10, suspected: 3871, suspectedPct: 9.01, treatment: 749, treatmentPct: 6.29, followUp: 54, control: 35, anmTotal: 34, anmDone: 20, anmPct: 58.82, choTotal: 18, choDone: 7, choPct: 38.89, moTotal: 5, moDone: 3, moPct: 60.00, score: 24.63 },
+        { rank: 11, unit: "Tarun", pop30: 116654, targetFY: 14582, htn: 43513, htnPct: 37.30, dm: 43536, dmPct: 37.32, suspected: 3679, suspectedPct: 8.45, treatment: 787, treatmentPct: 5.40, followUp: 57, control: 26, anmTotal: 34, anmDone: 20, anmPct: 58.82, choTotal: 19, choDone: 10, choPct: 52.63, moTotal: 7, moDone: 6, moPct: 85.71, score: 23.35 },
+        { rank: 12, unit: "Urban DHQ", pop30: 107758, targetFY: 13470, htn: 17831, htnPct: 16.55, dm: 17917, dmPct: 16.63, suspected: 1218, suspectedPct: 6.80, treatment: 1249, treatmentPct: 9.27, followUp: 25, control: 14, anmTotal: 22, anmDone: 18, anmPct: 81.82, choTotal: 0, choDone: 0, choPct: 0.00, moTotal: 8, moDone: 4, moPct: 50.00, score: 15.55 }
+      ]
+    };
+
+    let ncdData = FALLBACK_DATA;
+    let scoreChartInstance = null;
+    let referTreatmentChartInstance = null;
+    let staffChartInstance = null;
+
+    function initDropdownAndRender() {
+      document.getElementById("reportSubtitle").textContent = ncdData.reportTitle;
+
+      const filterSelect = document.getElementById("unitFilter");
+      filterSelect.innerHTML = `<option value="ALL">समस्त जनपद अयोध्या (11 ब्लॉक + Urban DHQ)</option>`;
+      ncdData.units.forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u.unit;
+        opt.textContent = `#${u.rank} ${u.unit} — स्कोर: ${u.score.toFixed(2)}% | रेफर: ${(u.suspectedPct || 0).toFixed(1)}%`;
+        filterSelect.appendChild(opt);
+      });
+
+      if (officer.role !== "DISTRICT" && officer.block) {
+        const match = ncdData.units.find(u => u.unit.toLowerCase() === officer.block.toLowerCase());
+        if (match) filterSelect.value = match.unit;
+      }
+
+      renderDashboard(filterSelect.value);
+    }
+
+    async function loadNcdData() {
+      initDropdownAndRender();
+
+      try {
+        const snap = await get(ref(db, "asha_portal_v2/ncd_screening"));
+        if (snap.exists() && snap.val().units && snap.val().units.length > 0) {
+          const remote = snap.val();
+          // Only accept remote data if unit names are valid text (not numeric population)
+          if (isNaN(Number(remote.units[0].unit))) {
+            ncdData = remote;
+            initDropdownAndRender();
+          }
+        }
+      } catch (e) {
+        console.warn("Firebase fetch skipped/fallback used:", e);
+      }
+    }
+
+    document.getElementById("unitFilter").addEventListener("change", (e) => renderDashboard(e.target.value));
+    document.getElementById("sortSelect").addEventListener("change", () => renderTable(document.getElementById("unitFilter").value));
+
+    function renderDashboard(selectedUnit) {
+      const targetObj = selectedUnit === "ALL"
+        ? ncdData.district
+        : ncdData.units.find(u => u.unit === selectedUnit) || ncdData.district;
+
+      const refPct = targetObj.suspectedPct ?? ((targetObj.suspected / (targetObj.htn || 1)) * 100);
+
+      // 1. KPI Cards
+      const kpis = [
+        { label: "कंपोजिट स्कोर", val: `${targetObj.score.toFixed(2)}%`, sub: `${targetObj.unit} (100 में से)`, color: "border-rose-600 bg-rose-50 text-rose-900" },
+        { label: "HTN / DM स्क्रीनिंग", val: `${targetObj.htnPct.toFixed(1)}%`, sub: `${targetObj.htn.toLocaleString("en-IN")} जांच`, color: "border-blue-600 bg-white text-blue-900" },
+        { label: "संदिग्ध एवं रेफर (%)", val: `${refPct.toFixed(2)}%`, sub: `${targetObj.suspected.toLocaleString("en-IN")} संदिग्ध मरीज`, color: "border-amber-500 bg-amber-50/70 text-amber-950" },
+        { label: "Under Treatment", val: `${targetObj.treatmentPct.toFixed(2)}%`, sub: `${targetObj.treatment.toLocaleString("en-IN")} / ${targetObj.targetFY.toLocaleString("en-IN")} लक्ष्य`, color: "border-emerald-600 bg-white text-emerald-900" },
+        { label: "Follow-Up पूर्ण", val: targetObj.followUp.toLocaleString("en-IN"), sub: `उपचारित का ${((targetObj.followUp / (targetObj.treatment || 1)) * 100).toFixed(1)}%`, color: "border-indigo-600 bg-white text-indigo-900" },
+        { label: "नियंत्रित (Control)", val: targetObj.control.toLocaleString("en-IN"), sub: `फॉलो-अप का ${((targetObj.control / (targetObj.followUp || 1)) * 100).toFixed(1)}%`, color: "border-teal-600 bg-white text-teal-900" }
+      ];
+
+      document.getElementById("kpiCards").innerHTML = kpis.map(k => `
+        <div class="p-3.5 rounded-2xl border-l-4 ${k.color} shadow-sm border border-slate-200/80">
+          <div class="text-[11px] font-bold text-slate-500">${k.label}</div>
+          <div class="text-xl font-extrabold mt-0.5 tracking-tight">${k.val}</div>
+          <div class="text-[10px] font-semibold text-slate-500 mt-1">${k.sub}</div>
+        </div>
+      `).join("");
+
+      // 2. Separate ANM, CHO, MO Login Status Cards
+      document.getElementById("staffUnitSubtitle").textContent = `चयनित इकाई: ${targetObj.unit} — कुल बनाम सक्रिय (Done Screening / Examined) एवं निष्क्रिय लॉगिन`;
+
+      const anmTot = targetObj.anmTotal ?? 0;
+      const anmAct = targetObj.anmDone ?? Math.round((anmTot * targetObj.anmPct) / 100);
+      const choTot = targetObj.choTotal ?? 0;
+      const choAct = targetObj.choDone ?? Math.round((choTot * targetObj.choPct) / 100);
+      const moTot = targetObj.moTotal ?? 0;
+      const moAct = targetObj.moDone ?? Math.round((moTot * targetObj.moPct) / 100);
+
+      const cadres = [
+        { title: "ANM लॉगिन स्टेटस", subtitle: "Sub-Center लेवल स्क्रीनिंग", total: anmTot, active: anmAct, inactive: Math.max(0, anmTot - anmAct), pct: targetObj.anmPct, barColor: "bg-cyan-600", badgeBg: "bg-cyan-100 text-cyan-900" },
+        { title: "CHO लॉगिन स्टेटस", subtitle: "आयुष्मान आरोग्य मंदिर (HWC)", total: choTot, active: choAct, inactive: Math.max(0, choTot - choAct), pct: targetObj.choPct, barColor: "bg-purple-600", badgeBg: "bg-purple-100 text-purple-900" },
+        { title: "MO लॉगिन स्टेटस", subtitle: "PHC / CHC चिकित्सा अधिकारी जांच", total: moTot, active: moAct, inactive: Math.max(0, moTot - moAct), pct: targetObj.moPct, barColor: "bg-rose-600", badgeBg: "bg-rose-100 text-rose-900" }
+      ];
+
+      document.getElementById("staffLoginCards").innerHTML = cadres.map(c => `
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">${c.title}</h3>
+              <p class="text-[11px] text-slate-500">${c.subtitle}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${c.badgeBg}">${c.pct.toFixed(1)}%</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+            <div class="${c.barColor} h-2.5 rounded-full transition-all duration-500" style="width: ${Math.min(100, c.pct)}%"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+            <div class="bg-white rounded-xl p-2 border border-slate-200/80">
+              <div class="text-[10px] font-bold text-slate-500">कुल पद</div>
+              <div class="text-sm font-extrabold text-slate-900">${c.total}</div>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-2 border border-emerald-200">
+              <div class="text-[10px] font-bold text-emerald-700">सक्रिय लॉगिन</div>
+              <div class="text-sm font-extrabold text-emerald-800">${c.active}</div>
+            </div>
+            <div class="bg-rose-50 rounded-xl p-2 border border-rose-200">
+              <div class="text-[10px] font-bold text-rose-700">निष्क्रिय/शेष</div>
+              <div class="text-sm font-extrabold text-rose-800">${c.inactive}</div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      // 3. Staff Comparison Chart
+      const labels = ncdData.units.map(u => u.unit);
+      if (staffChartInstance) staffChartInstance.destroy();
+      staffChartInstance = new Chart(document.getElementById("staffComparisonChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "ANM सक्रिय (%)", data: ncdData.units.map(u => u.anmPct), backgroundColor: "#0891b2", borderRadius: 4 },
+            { label: "CHO सक्रिय (%)", data: ncdData.units.map(u => u.choPct), backgroundColor: "#7c3aed", borderRadius: 4 },
+            { label: "MO सक्रिय (%)", data: ncdData.units.map(u => u.moPct), backgroundColor: "#e11d48", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { font: { size: 11, weight: "bold" } } },
+            datalabels: { anchor: "end", align: "top", color: "#1e293b", font: { size: 8, weight: "bold" }, formatter: v => Math.round(v) + "%" }
+          },
+          scales: {
+            y: { beginAtZero: true, max: 115, ticks: { font: { size: 10 } } },
+            x: { ticks: { font: { size: 10, weight: "bold" }, maxRotation: 45, minRotation: 45 } }
+          }
+        }
+      });
+
+      // 4. Care Cascade Bars
+      document.getElementById("cascadeUnitLabel").textContent = `चयनित इकाई: ${targetObj.unit} (30+ जनसंख्या: ${targetObj.pop30.toLocaleString("en-IN")})`;
+      const cascadeSteps = [
+        { label: "1. HTN / DM स्क्रीनिंग (30+ जनसंख्या के सापेक्ष)", count: targetObj.htn, pct: targetObj.htnPct, barColor: "bg-blue-600" },
+        { label: "2. संदिग्ध एवं रेफर (स्क्रीनिंग के सापेक्ष %)", count: targetObj.suspected, pct: refPct, barColor: "bg-amber-500" },
+        { label: "3. Under Treatment (FY26-27 लक्ष्य के सापेक्ष %)", count: targetObj.treatment, pct: targetObj.treatmentPct, barColor: "bg-emerald-600" },
+        { label: "4. Follow-Up पूर्ण (उपचारित मरीजों के सापेक्ष %)", count: targetObj.followUp, pct: (targetObj.followUp / (targetObj.treatment || 1)) * 100, barColor: "bg-indigo-600" },
+        { label: "5. नियंत्रित / Control (उपचारित मरीजों के सापेक्ष %)", count: targetObj.control, pct: (targetObj.control / (targetObj.treatment || 1)) * 100, barColor: "bg-teal-600" }
+      ];
+
+      document.getElementById("cascadeBars").innerHTML = cascadeSteps.map(s => `
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-slate-700">${s.label}</span>
+            <span class="text-slate-900">${s.count.toLocaleString("en-IN")} <span class="text-rose-700">(${s.pct.toFixed(2)}%)</span></span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div class="${s.barColor} h-2.5 rounded-full transition-all duration-500" style="width: ${Math.min(100, Math.max(2, s.pct))}%"></div>
+          </div>
+        </div>
+      `).join("");
+
+      // 5. Composite Score & Refer vs Treatment Charts
+      const scores = ncdData.units.map(u => u.score);
+      const barColors = scores.map(s => s >= 30 ? "#059669" : s >= 25 ? "#d97706" : "#e11d48");
+
+      if (scoreChartInstance) scoreChartInstance.destroy();
+      scoreChartInstance = new Chart(document.getElementById("scoreChart"), {
+        type: "bar",
+        data: { labels, datasets: [{ label: "कंपोजिट स्कोर (%)", data: scores, backgroundColor: barColors, borderRadius: 6 }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            datalabels: { anchor: "end", align: "top", color: "#0f172a", font: { size: 10, weight: "bold" }, formatter: v => v.toFixed(1) + "%" }
+          },
+          scales: {
+            y: { beginAtZero: true, max: 38, ticks: { font: { size: 10 } } },
+            x: { ticks: { font: { size: 10, weight: "bold" }, maxRotation: 45, minRotation: 45 } }
+          }
+        }
+      });
+
+      if (referTreatmentChartInstance) referTreatmentChartInstance.destroy();
+      referTreatmentChartInstance = new Chart(document.getElementById("referTreatmentChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "संदिग्ध एवं रेफर (%)", data: ncdData.units.map(u => u.suspectedPct ?? Number(((u.suspected / (u.htn || 1)) * 100).toFixed(2))), backgroundColor: "#f59e0b", borderRadius: 4 },
+            { label: "Under Treatment (%)", data: ncdData.units.map(u => u.treatmentPct), backgroundColor: "#10b981", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", labels: { font: { size: 11, weight: "bold" } } },
+            datalabels: { anchor: "end", align: "top", color: "#1e293b", font: { size: 8.5, weight: "bold" }, formatter: v => v.toFixed(1) + "%" }
+          },
+          scales: {
+            y: { beginAtZero: true, max: 30, ticks: { font: { size: 10 } } },
+            x: { ticks: { font: { size: 10, weight: "bold" }, maxRotation: 45, minRotation: 45 } }
+          }
+        }
+      });
+
+      renderStaffTable(selectedUnit);
+      renderTable(selectedUnit);
+    }
+
+    function renderStaffTable(selectedUnit) {
+      const dist = ncdData.district;
+      const makeCells = (tot, done, pct, borderClass = "border-r border-slate-200") => {
+        const t = tot ?? 0;
+        const d = done ?? Math.round((t * pct) / 100);
+        const inact = Math.max(0, t - d);
+        const badge = pct >= 75 ? "bg-emerald-100 text-emerald-800" : pct >= 50 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800";
+        return `
+          <td class="px-2 py-2 text-right font-semibold">${t}</td>
+          <td class="px-2 py-2 text-right font-bold text-emerald-700">${d}</td>
+          <td class="px-2 py-2 text-right font-bold text-rose-600">${inact}</td>
+          <td class="px-2 py-2 text-right ${borderClass}"><span class="px-1.5 py-0.5 rounded font-extrabold text-[11px] ${badge}">${pct.toFixed(1)}%</span></td>
+        `;
+      };
+
+      const distRow = `
+        <tr class="bg-amber-50 font-bold text-slate-900 border-b-2 border-amber-300">
+          <td class="px-3 py-2.5 border-r border-slate-200">Ayodhya (जनपद योग)</td>
+          ${makeCells(dist.anmTotal, dist.anmDone, dist.anmPct)}
+          ${makeCells(dist.choTotal, dist.choDone, dist.choPct)}
+          ${makeCells(dist.moTotal, dist.moDone, dist.moPct, "")}
+        </tr>
+      `;
+
+      const rows = ncdData.units.map(u => {
+        const hl = selectedUnit === u.unit ? "bg-teal-50 ring-1 ring-teal-500" : "hover:bg-slate-50";
+        return `
+          <tr class="${hl}">
+            <td class="px-3 py-2 font-bold text-slate-900 border-r border-slate-200">${u.rank}. ${u.unit}</td>
+            ${makeCells(u.anmTotal, u.anmDone, u.anmPct)}
+            ${makeCells(u.choTotal, u.choDone, u.choPct)}
+            ${makeCells(u.moTotal, u.moDone, u.moPct, "")}
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("staffTableBody").innerHTML = distRow + rows;
+    }
+
+    function renderTable(selectedUnit) {
+      const sortBy = document.getElementById("sortSelect").value;
+      const dist = ncdData.district;
+      const distRefPct = dist.suspectedPct ?? ((dist.suspected / (dist.htn || 1)) * 100);
+
+      const districtRow = `
+        <tr class="bg-amber-50 font-bold text-slate-900 border-b-2 border-amber-300">
+          <td class="px-3 py-2.5 text-center">—</td>
+          <td class="px-3 py-2.5">Ayodhya (जनपद औसत/योग)</td>
+          <td class="px-3 py-2.5 text-right">${dist.pop30.toLocaleString("en-IN")}</td>
+          <td class="px-3 py-2.5 text-right">${dist.targetFY.toLocaleString("en-IN")}</td>
+          <td class="px-3 py-2.5 text-right">${dist.htn.toLocaleString("en-IN")} (${dist.htnPct.toFixed(1)}%)</td>
+          <td class="px-3 py-2.5 text-right">${dist.dm.toLocaleString("en-IN")} (${dist.dmPct.toFixed(1)}%)</td>
+          <td class="px-3 py-2.5 text-right text-amber-900 bg-amber-100/70">${dist.suspected.toLocaleString("en-IN")} (${distRefPct.toFixed(2)}%)</td>
+          <td class="px-3 py-2.5 text-right">${dist.treatment.toLocaleString("en-IN")} (${dist.treatmentPct.toFixed(2)}%)</td>
+          <td class="px-3 py-2.5 text-right">${dist.followUp}</td>
+          <td class="px-3 py-2.5 text-right">${dist.control}</td>
+          <td class="px-3 py-2.5 text-right text-rose-800">${dist.score.toFixed(2)}%</td>
+        </tr>
+      `;
+
+      const sortedUnits = [...ncdData.units].sort((a, b) => {
+        if (sortBy === "referPct") {
+          const rA = a.suspectedPct ?? ((a.suspected / (a.htn || 1)) * 100);
+          const rB = b.suspectedPct ?? ((b.suspected / (b.htn || 1)) * 100);
+          return rB - rA;
+        }
+        return (b[sortBy] || 0) - (a[sortBy] || 0);
+      });
+
+      const unitRows = sortedUnits.map(u => {
+        const refPct = u.suspectedPct ?? ((u.suspected / (u.htn || 1)) * 100);
+        const badgeColor = u.score >= 30 ? "bg-emerald-100 text-emerald-800" : u.score >= 25 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800";
+        const highlight = selectedUnit === u.unit ? "bg-teal-50 ring-1 ring-teal-500" : "hover:bg-slate-50";
+        return `
+          <tr class="${highlight}">
+            <td class="px-3 py-2.5 text-center font-bold">${u.rank}</td>
+            <td class="px-3 py-2.5 font-bold text-slate-900">${u.unit}</td>
+            <td class="px-3 py-2.5 text-right">${u.pop30.toLocaleString("en-IN")}</td>
+            <td class="px-3 py-2.5 text-right">${u.targetFY.toLocaleString("en-IN")}</td>
+            <td class="px-3 py-2.5 text-right">${u.htn.toLocaleString("en-IN")} <span class="text-slate-500">(${u.htnPct.toFixed(1)}%)</span></td>
+            <td class="px-3 py-2.5 text-right">${u.dm.toLocaleString("en-IN")} <span class="text-slate-500">(${u.dmPct.toFixed(1)}%)</span></td>
+            <td class="px-3 py-2.5 text-right font-bold text-amber-900 bg-amber-50/60">${u.suspected.toLocaleString("en-IN")} <span>(${refPct.toFixed(2)}%)</span></td>
+            <td class="px-3 py-2.5 text-right font-semibold">${u.treatment.toLocaleString("en-IN")} <span class="text-emerald-700">(${u.treatmentPct.toFixed(2)}%)</span></td>
+            <td class="px-3 py-2.5 text-right">${u.followUp}</td>
+            <td class="px-3 py-2.5 text-right">${u.control}</td>
+            <td class="px-3 py-2.5 text-right">
+              <span class="px-2 py-0.5 rounded-full font-extrabold ${badgeColor}">${u.score.toFixed(2)}%</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("ncdTableBody").innerHTML = districtRow + unitRows;
+    }
+
+    loadNcdData();
+  </script>
+</body>
+</html>

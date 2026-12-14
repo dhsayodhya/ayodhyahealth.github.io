@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Program Review Portal — NHM अयोध्या</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+      background-color: #f1f5f9;
+    }
+    .nav-sub-btn.active {
+      background: linear-gradient(90deg, #0d9488 0%, #0f766e 100%);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 4px 12px -2px rgba(13, 148, 136, 0.4);
+    }
+    #leftSidebar {
+      transition: width 0.25s ease, transform 0.25s ease, opacity 0.2s ease;
+    }
+    @media (min-width: 1024px) {
+      #leftSidebar.sidebar-collapsed {
+        width: 0 !important;
+        overflow: hidden !important;
+        border-right-width: 0 !important;
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      main { margin-left: 0 !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen antialiased">
+
+  <!-- OFFICER LOGIN MODAL GATE -->
+  <div id="loginOverlay" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-900 to-teal-900 px-6 py-5 text-white flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center text-slate-950 font-black text-sm shadow">
+          NHM
+        </div>
+        <div>
+          <h2 class="text-base font-extrabold tracking-tight">अधिकारी लॉगिन — NHM अयोध्या</h2>
+          <p class="text-xs text-teal-200 mt-0.5">Program Review Portal (Secured 2-Step Access)</p>
+        </div>
+      </div>
+
+      <!-- STEP 1: CREDENTIALS FORM -->
+      <form id="officerLoginForm" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">👮 Officer ID / Mobile / Username</label>
+          <input type="text" id="loginUserId" required autocomplete="username" placeholder="अधिकारी ID दर्ज करें"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">🔑 Password / PIN</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="पासवर्ड दर्ज करें"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <div id="loginErrorMsg" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+        <button type="submit" id="loginSubmitBtn"
+          class="w-full py-3 bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold rounded-xl shadow-md transition">
+          🔐 सुरक्षित सत्यापन करें →
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-500">
+          <a href="index.html" class="font-bold text-teal-700 hover:underline">← ASHA Worker Login</a>
+          <a href="admin.html" class="font-bold text-slate-600 hover:underline">Master Admin</a>
+        </div>
+      </form>
+
+      <!-- STEP 2: 6-DIGIT OTP VERIFICATION FORM -->
+      <form id="otpVerifyForm" class="hidden p-6 space-y-4">
+        <div class="p-3 rounded-2xl bg-teal-50 border border-teal-200 text-xs text-teal-900">
+          <div class="font-extrabold">🛡️ 2-Step OTP सत्यापन आवश्यक</div>
+          <p id="otpDeliveryHint" class="text-[11px] text-teal-700 mt-0.5">आपके पंजीकृत माध्यम पर 6-अंकों का OTP भेजा गया है।</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">🔢 6-Digit OTP दर्ज करें</label>
+          <input type="text" id="otpCodeInput" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required
+            placeholder="• • • • • •"
+            class="w-full px-3.5 py-3 border border-slate-300 rounded-xl text-base tracking-[0.45em] text-center font-extrabold text-slate-900 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <div id="otpErrorMsg" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+        <button type="submit" id="otpSubmitBtn"
+          class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold rounded-xl shadow-md transition">
+          ✅ OTP सत्यापित करें और पोर्टल खोलें →
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px]">
+          <button type="button" id="backToLoginBtn" class="font-bold text-slate-600 hover:underline">← वापस जाएं</button>
+          <button type="button" id="resendOtpBtn" class="font-bold text-teal-700 hover:underline">🔄 OTP पुनः भेजें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN PORTAL SHELL -->
+  <div id="portalAppShell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- MOBILE TOP BAR -->
+    <div class="lg:hidden sticky top-0 z-30 bg-slate-950 text-white px-3.5 py-2.5 flex items-center justify-between shadow-md no-print">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="px-2 py-1 rounded-lg bg-teal-500 text-slate-950 font-black text-xs shrink-0">NHM</span>
+        <span class="font-extrabold text-xs sm:text-sm truncate">Program Review Portal — अयोध्या</span>
+      </div>
+      <button onclick="toggleSidebar()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold shrink-0">
+        ☰ Programs
+      </button>
+    </div>
+
+    <div id="sidebarBackdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-950/60 z-30 hidden lg:hidden no-print"></div>
+
+    <!-- LEFT COLLAPSIBLE SIDEBAR -->
+    <aside id="leftSidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-950 text-slate-100 flex flex-col border-r border-slate-800/80 transform -translate-x-full lg:translate-x-0 flex-shrink-0 no-print">
+      
+      <div class="p-4 bg-gradient-to-r from-slate-950 to-teal-950 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 flex-shrink-0 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center text-slate-950 font-black text-xs shadow">
+            UP
+          </div>
+          <div class="truncate">
+            <h1 class="text-sm font-extrabold tracking-tight text-white leading-tight truncate">NHM अयोध्या</h1>
+            <p class="text-[11px] text-teal-300 font-semibold truncate">Program Review Portal</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar()" title="साइडबार छिपाएं"
+          class="w-8 h-8 flex-shrink-0 rounded-xl bg-white/10 hover:bg-teal-500 hover:text-slate-950 border border-white/15 flex items-center justify-center text-sm font-black text-teal-200 transition">
+          ◀
+        </button>
+      </div>
+
+      <div class="px-4 py-2 bg-slate-900/70 border-b border-slate-800/80 flex items-center justify-between gap-2">
+        <span id="roleBadge" class="text-[10px] bg-teal-400/15 text-teal-300 border border-teal-400/30 font-extrabold px-2.5 py-0.5 rounded-full uppercase truncate">
+          DISTRICT LEVEL
+        </span>
+        <span id="officerNameBadge" class="text-[10px] text-slate-400 font-semibold truncate">Officer</span>
+      </div>
+
+      <!-- COLLAPSIBLE NAVIGATION TREE -->
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1.5 text-xs">
+
+        <!-- 0. DISTRICT OVERVIEW -->
+        <button onclick="selectSubProgram('overview')" id="nav_overview"
+          class="nav-sub-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-teal-950/60 border border-teal-700/50 font-extrabold text-teal-200 hover:bg-teal-900 hover:text-white transition text-left">
+          <span>📊 0. District Overview</span>
+          <span class="text-[10px] bg-teal-500/20 text-teal-200 px-1.5 py-0.5 rounded font-bold">ALL</span>
+        </button>
+
+        <!-- 1. MATERNAL HEALTH -->
+        <div class="rounded-xl bg-slate-900/40 border border-slate-800/60 overflow-hidden">
+          <button onclick="toggleAccordion('grp_maternal', 'arr_maternal')"
+            class="w-full flex items-center justify-between px-3 py-2.5 font-extrabold text-amber-300 hover:bg-slate-800/60 transition">
+            <span class="flex items-center gap-2">1. Maternal Health</span>
+            <span id="arr_maternal" class="text-[10px] transition-transform duration-200">▼</span>
+          </button>
+          <div id="grp_maternal" class="px-2 pb-2 space-y-1">
+            <button onclick="selectSubProgram('jsy')" id="nav_jsy"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• JSY Payment</span>
+              <span id="cnt_jsy" class="text-[10px] text-amber-300 font-bold">—</span>
+            </button>
+            <a href="institutional-delivery.html"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-emerald-300 hover:bg-slate-800 hover:text-white font-semibold transition">
+              <span>• Institutional Delivery (HMIS) ↗</span>
+              <span id="cnt_mh_inst_delivery" class="text-[10px] bg-emerald-500/20 text-emerald-200 px-1.5 py-0.5 rounded font-bold">—</span>
+            </a>
+            <a href="fru-review.html"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-indigo-300 hover:bg-slate-800 hover:text-white font-semibold transition">
+              <span>• FRU Review (8 FRUs) ↗</span>
+              <span class="text-[10px] bg-indigo-500/20 text-indigo-200 px-1.5 py-0.5 rounded font-bold">8 FRU</span>
+            </a>
+            <a href="delivery-ekavach.html"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-amber-300 hover:bg-slate-800 hover:text-white font-semibold transition">
+              <span>• Delivery Updation (EKAVACH) ↗</span>
+              <span id="cnt_mh_delivery_ekavach" class="text-[10px] bg-amber-500/20 text-amber-200 px-1.5 py-0.5 rounded font-bold">—</span>
+            </a>
+            <a href="anc-ekavach.html"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-teal-300 hover:bg-slate-800 hover:text-white font-semibold transition">
+              <span>• ANC Coverage (EKAVACH) ↗</span>
+              <span id="cnt_mh_anc_ekavach" class="text-[10px] bg-teal-500/20 text-teal-200 px-1.5 py-0.5 rounded font-bold">—</span>
+            </a>
+            <button onclick="selectSubProgram('mh_anc_hmis')" id="nav_mh_anc_hmis"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• ANC Coverage (HMIS)</span>
+              <span id="cnt_mh_anc_hmis" class="text-[10px] text-slate-400">—</span>
+            </button>
+            <button onclick="selectSubProgram('mh_maternal_death')" id="nav_mh_maternal_death"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-rose-200 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• Maternal Death (MDSR)</span>
+              <span id="cnt_mh_maternal_death" class="text-[10px] bg-rose-500/25 text-rose-200 px-1.5 py-0.5 rounded font-bold">—</span>
+            </button>
+            <button onclick="selectSubProgram('mh_child_death')" id="nav_mh_child_death"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-rose-200 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• Child Death (CDR)</span>
+              <span id="cnt_mh_child_death" class="text-[10px] bg-rose-500/25 text-rose-200 px-1.5 py-0.5 rounded font-bold">—</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. COMMUNITY PROCESS -->
+        <div class="rounded-xl bg-slate-900/40 border border-slate-800/60 overflow-hidden">
+          <button onclick="toggleAccordion('grp_community', 'arr_community')"
+            class="w-full flex items-center justify-between px-3 py-2.5 font-extrabold text-sky-300 hover:bg-slate-800/60 transition">
+            <span class="flex items-center gap-2">2. Community Process</span>
+            <span id="arr_community" class="text-[10px] transition-transform duration-200">▼</span>
+          </button>
+          <div id="grp_community" class="px-2 pb-2 space-y-1">
+            <a href="tele-dashboard.html?tab=tele_cho"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-indigo-300 hover:bg-slate-800 hover:text-white font-semibold transition">
+              <span>• Tele Consultation (CHO) ↗</span>
+              <span id="cnt_tele_cho" class="text-[10px] bg-indigo-500/20 text-indigo-200 px-1.5 py-0.5 rounded font-bold">LIVE</span>
+            </a>
+            <a href="tele-dashboard.html?tab=tele_mo"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-indigo-300 hover:bg-slate-800 hover:text-white font-semibold transition">
+              <span>• Tele Consultation (MO) ↗</span>
+              <span id="cnt_tele_mo" class="text-[10px] bg-indigo-500/20 text-indigo-200 px-1.5 py-0.5 rounded font-bold">LIVE</span>
+            </a>
+            <button onclick="selectSubProgram('asha')" id="nav_asha"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• ASHA Payment</span>
+              <span id="cnt_asha" class="text-[10px] text-teal-300 font-bold">2,232</span>
+            </button>
+            <button onclick="selectSubProgram('abha')" id="nav_abha"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• ABHA ID</span>
+              <span id="cnt_abha" class="text-[10px] text-sky-300 font-bold">—</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. RBSK -->
+        <button onclick="selectSubProgram('rbsk')" id="nav_rbsk"
+          class="nav-sub-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/40 border border-slate-800/60 font-extrabold text-purple-300 hover:bg-slate-800 hover:text-white transition text-left">
+          <span>3. RBSK</span>
+          <span id="cnt_rbsk" class="text-[10px] text-slate-400">—</span>
+        </button>
+
+        <!-- 4. QUALITY ASSURANCE -->
+        <div class="rounded-xl bg-slate-900/40 border border-slate-800/60 overflow-hidden">
+          <button onclick="toggleAccordion('grp_qa', 'arr_qa')"
+            class="w-full flex items-center justify-between px-3 py-2.5 font-extrabold text-emerald-300 hover:bg-slate-800/60 transition">
+            <span class="flex items-center gap-2">4. Quality Assurance</span>
+            <span id="arr_qa" class="text-[10px] transition-transform duration-200">▼</span>
+          </button>
+          <div id="grp_qa" class="px-2 pb-2 space-y-1">
+            <button onclick="selectSubProgram('qa')" id="nav_qa"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• NQAS Certification</span>
+              <span id="cnt_qa" class="text-[10px] text-emerald-400 font-bold">—</span>
+            </button>
+            <button onclick="selectSubProgram('qa_kayakalp')" id="nav_qa_kayakalp"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• KAYAKALP</span>
+              <span id="cnt_qa_kayakalp" class="text-[10px] text-slate-400">—</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. NCD -->
+        <div class="rounded-xl bg-slate-900/40 border border-slate-800/60 overflow-hidden">
+          <button onclick="toggleAccordion('grp_ncd', 'arr_ncd')"
+            class="w-full flex items-center justify-between px-3 py-2.5 font-extrabold text-rose-300 hover:bg-slate-800/60 transition">
+            <span class="flex items-center gap-2">5. NCD</span>
+            <span id="arr_ncd" class="text-[10px] transition-transform duration-200">▼</span>
+          </button>
+          <div id="grp_ncd" class="px-2 pb-2 space-y-1">
+            <button onclick="selectSubProgram('ncd')" id="nav_ncd"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• Composite Score</span>
+              <span id="cnt_ncd" class="text-[10px] text-rose-300 font-bold">—</span>
+            </button>
+            <button onclick="selectSubProgram('ncd_mo_exam')" id="nav_ncd_mo_exam"
+              class="nav-sub-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-amber-200 hover:bg-slate-800 hover:text-white transition text-left">
+              <span>• MO Examination</span>
+              <span id="cnt_ncd_mo_exam" class="text-[10px] bg-amber-500/20 text-amber-200 px-1.5 py-0.5 rounded font-bold">—</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 6. HUMAN RESOURCE (RESTRICTED ACCESS ON CLICK) -->
+        <button onclick="selectSubProgram('hr_dashboard')" id="nav_hr_dashboard"
+          class="nav-sub-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-purple-950/90 border border-purple-600/70 font-extrabold text-purple-200 hover:bg-purple-900 hover:text-white transition text-left shadow-sm">
+          <span class="flex items-center gap-1.5">🔒 6. Human Resource (HR)</span>
+          <span id="cnt_hr_dashboard" class="text-[10px] bg-purple-500/30 text-purple-100 px-1.5 py-0.5 rounded font-bold">—</span>
+        </button>
+
+      </nav>
+
+      <!-- Sidebar Bottom Quick Links -->
+      <div class="p-3 border-t border-slate-800 space-y-2">
+        <a href="admin.html" class="w-full flex items-center justify-center gap-1.5 py-2 bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold rounded-xl shadow transition">
+          ⚙️ Master Admin Upload
+        </a>
+        <a href="qr-menu.html" class="w-full flex items-center justify-center gap-1.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold rounded-xl transition">
+          📱 QR Program Menu ↗
+        </a>
+        <button onclick="logoutPortal()" class="w-full py-1.5 bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-xs font-bold rounded-xl transition">
+          Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- SUB-HEADER BAR -->
+      <header class="bg-white border-b border-slate-200/90 px-3.5 sm:px-6 py-3.5 sm:py-4 shadow-xs">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button id="expandSidebarBtn" onclick="toggleSidebar()" title="साइडबार खोलें"
+              class="hidden no-print px-3 py-2 rounded-xl bg-slate-900 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition shrink-0">
+              <span>▶</span>
+              <span>Programs</span>
+            </button>
+
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="wsCategoryPill" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">
+                  0. District Overview
+                </span>
+                <h2 id="wsTitle" class="text-sm sm:text-xl font-extrabold text-slate-900 leading-snug">NHM अयोध्या — समग्र कार्यक्रम समीक्षा डैशबोर्ड</h2>
+              </div>
+              <p id="wsSubTitle" class="text-[11px] sm:text-xs text-slate-500 mt-0.5">सभी स्वास्थ्य कार्यक्रमों की रीयल-टाइम प्रगति एवं प्रमुख संकेतक</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+            <button onclick="downloadOnePagerPng()" id="btnOnePagerSlide" class="no-print px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1">
+              📸 One-Pager Slide
+            </button>
+            <button onclick="exportHrCorrectionExcel()" id="btnHrCorrections" class="hidden no-print px-3 py-1.5 bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold rounded-xl shadow-sm transition">
+              🚨 eHRMS Correction Excel
+            </button>
+            <a href="mdsr-dashboard.html" id="wsFullMdsrLink" class="hidden no-print px-3 py-1.5 bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold rounded-xl shadow-sm transition">
+              📊 Full MDSR ↗
+            </a>
+            <span id="wsUpdatedBadge" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-3 py-1 rounded-full border border-slate-200">
+              अपडेट: —
+            </span>
+            <button onclick="window.print()" class="no-print px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition">
+              🖨️ Print
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="captureSlideZone" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5 flex-1 w-full">
+
+        <!-- 0. DISTRICT OVERVIEW SCORECARD SECTION -->
+        <section id="overviewSection" class="hidden space-y-5">
+          <div class="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white p-5 rounded-2xl shadow-md flex flex-wrap justify-between items-center gap-4">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider bg-teal-400/20 text-teal-200 px-2.5 py-0.5 rounded-full">District Review Meeting Mode</span>
+              <h3 class="text-lg sm:text-xl font-extrabold mt-1">जनपद अयोध्या — समग्र स्वास्थ्य कार्यक्रम स्कोरकार्ड</h3>
+              <p class="text-xs text-slate-300 mt-0.5">किसी भी कार्यक्रम कार्ड पर क्लिक करके उसका विस्तृत ब्लॉक-वार एवं इकाई-वार विश्लेषण खोलें</p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-teal-300 font-bold">11 Rural Blocks + Urban + 8 FRUs</div>
+              <div class="text-[11px] text-slate-400">Live Synced with Master Admin</div>
+            </div>
+          </div>
+
+          <div id="overviewCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- STANDARD WORKSPACE -->
+        <div id="programWorkspace" class="space-y-4 sm:space-y-5">
+
+          <!-- AUTO EXECUTIVE INSIGHTS BANNER -->
+          <div id="autoInsightsBox" class="bg-gradient-to-r from-indigo-50 via-white to-teal-50 border border-indigo-200/80 rounded-2xl p-3.5 sm:p-4 shadow-xs">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">💡 Executive Action Summary (स्वतः विश्लेषण)</span>
+            </div>
+            <div id="autoInsightsContent" class="text-xs text-slate-700 space-y-1 font-medium"></div>
+          </div>
+
+          <!-- FILTER & THRESHOLD LEGEND BAR -->
+          <div class="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200/90 shadow-sm flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 no-print">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
+              <select id="wsDateFilter" onchange="renderActiveProgram()" class="hidden w-full lg:w-auto px-3 py-2 border border-indigo-200 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-900"></select>
+              <select id="wsPlaceFilter" onchange="renderActiveProgram()" class="hidden w-full lg:w-auto px-3 py-2 border border-sky-200 rounded-xl text-xs font-bold bg-sky-50 text-sky-900"></select>
+              <select id="wsCauseFilter" onchange="renderActiveProgram()" class="hidden w-full lg:w-auto px-3 py-2 border border-rose-200 rounded-xl text-xs font-bold bg-rose-50 text-rose-900"></select>
+              <select id="wsBlockFilter" onchange="renderActiveProgram()" class="w-full lg:w-auto px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-slate-50 text-slate-800">
+                <option value="ALL">All 11 Blocks (जनपद अयोध्या)</option>
+              </select>
+
+              <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
+                <input type="text" id="wsSearchInput" oninput="renderActiveProgram()" placeholder="🔍 ब्लॉक, इकाई या नाम खोजें..."
+                  class="flex-1 lg:w-52 px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50" />
+                <button onclick="exportActiveExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition whitespace-nowrap">
+                  ⬇️ Excel
+                </button>
+              </div>
+            </div>
+
+            <div id="wsLegendBar" class="flex flex-wrap items-center gap-2.5 sm:gap-3 text-[11px] font-bold pt-2 border-t border-slate-100 lg:pt-0 lg:border-t-0">
+              <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> &gt;85% Best</span>
+              <span class="flex items-center gap-1 text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> 80–85% Moderate</span>
+              <span class="flex items-center gap-1 text-rose-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> &lt;80% Focus</span>
+            </div>
+          </div>
+
+          <!-- 4 DYNAMIC KPI CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
+            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 w-1 h-full bg-teal-600"></div>
+              <div id="kpi1Label" class="text-[11px] sm:text-xs font-bold text-slate-500">कुल इकाइयां / Blocks</div>
+              <div id="kpi1Val" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0</div>
+              <div id="kpi1Sub" class="text-[11px] text-slate-500 mt-0.5">—</div>
+            </div>
+
+            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 w-1 h-full bg-indigo-600"></div>
+              <div id="kpi2Label" class="text-[11px] sm:text-xs font-bold text-slate-500">जनपद औसत / कुल प्रगति</div>
+              <div id="kpi2Val" class="text-xl sm:text-2xl font-extrabold text-indigo-700 mt-1">0</div>
+              <div id="kpi2Sub" class="text-[11px] text-indigo-600 mt-0.5">—</div>
+            </div>
+
+            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
+              <div id="kpi3Label" class="text-[11px] sm:text-xs font-bold text-slate-500">सर्वश्रेष्ठ (Top)</div>
+              <div id="kpi3Val" class="text-base sm:text-lg font-extrabold text-emerald-700 mt-1 truncate">—</div>
+              <div id="kpi3Sub" class="text-[11px] text-emerald-600 mt-0.5">—</div>
+            </div>
+
+            <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 left-0 w-1 h-full bg-rose-500"></div>
+              <div id="kpi4Label" class="text-[11px] sm:text-xs font-bold text-slate-500">सुधार की आवश्यकता (Lowest)</div>
+              <div id="kpi4Val" class="text-base sm:text-lg font-extrabold text-rose-600 mt-1 truncate">—</div>
+              <div id="kpi4Sub" class="text-[11px] text-rose-600 mt-0.5">—</div>
+            </div>
+          </div>
+
+          <!-- HR DEEP ANALYTICAL PANEL -->
+          <div id="hrAnalysisGrid" class="hidden space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="bg-white rounded-2xl border border-purple-200/80 shadow-sm overflow-hidden">
+                <div class="px-4 py-2.5 bg-purple-950 text-white flex justify-between items-center">
+                  <h3 class="text-xs font-extrabold">🩺 संवर्ग-वार (Cadre &amp; Attrition)</h3>
+                  <span class="text-[10px] text-purple-200">Click to Filter</span>
+                </div>
+                <div id="hrCadreBox" class="p-3 space-y-2 text-xs"></div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-indigo-200/80 shadow-sm overflow-hidden">
+                <div class="px-4 py-2.5 bg-indigo-950 text-white flex justify-between items-center">
+                  <h3 class="text-xs font-extrabold">🏥 सुविधा स्तर (Facility SubCategory)</h3>
+                  <span class="text-[10px] text-indigo-200">Click to Filter</span>
+                </div>
+                <div id="hrFacilityTierBox" class="p-3 space-y-2 text-xs max-h-72 overflow-y-auto"></div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-amber-200/80 shadow-sm overflow-hidden">
+                <div class="px-4 py-2.5 bg-amber-900 text-white flex justify-between items-center">
+                  <h3 class="text-xs font-extrabold">📒 Service Book, Retirement &amp; Audit</h3>
+                  <span class="text-[10px] text-amber-200">Compliance &amp; Alerts</span>
+                </div>
+                <div id="hrComplianceBox" class="p-3.5 space-y-2 text-xs max-h-72 overflow-y-auto"></div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="lg:col-span-2 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <h4 class="text-xs font-extrabold text-slate-900 mb-1">🏛️ ब्लॉक एवं प्रमुख इकाई-वार कार्यरत स्टाफ (Block-Mapped Manpower)</h4>
+                <p class="text-[11px] text-slate-500 mb-3">Place of Posting से स्वतः मैप किए गए 11 ब्लॉक्स, Urban व District Hospitals</p>
+                <div style="height: 250px;">
+                  <canvas id="hrBlockChart"></canvas>
+                </div>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <h4 class="text-xs font-extrabold text-slate-900 mb-1">🍩 कार्यक्रम-वार स्टाफ वितरण (Top Programs)</h4>
+                <p class="text-[11px] text-slate-500 mb-3">NHM Sub-Programs में कार्यरत बल</p>
+                <div style="height: 250px;">
+                  <canvas id="hrProgramDonut"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABHA NEW FORMAT ANALYSIS PANEL -->
+          <div id="abhaAnalysisGrid" class="hidden grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-blue-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-blue-950 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">👨‍👩‍👧‍👦 पंजीकृत परिवार (Family Cohorts)</h3>
+                <span class="text-[10px] text-blue-200">VHIR / RI / SM</span>
+              </div>
+              <div id="abhaFamilyBox" class="p-3.5 space-y-2.5 text-xs"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-indigo-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-indigo-950 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">📱 Offline vs Online ABHA Split</h3>
+                <span class="text-[10px] text-indigo-200">Creation Mode</span>
+              </div>
+              <div id="abhaModeBox" class="p-3.5 space-y-2.5 text-xs"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-amber-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-amber-900 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">🔗 Seeded ABHA &amp; Pending Gap</h3>
+                <span class="text-[10px] text-amber-200">Coverage Status</span>
+              </div>
+              <div id="abhaSeededBox" class="p-3.5 space-y-2.5 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- MDSR CLINICAL ANALYSIS PANEL -->
+          <div id="mdsrAnalysisGrid" class="hidden grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-rose-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-rose-950 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">🩺 मृत्यु का कारण (Cause of Death)</h3>
+                <span class="text-[10px] text-rose-200">Click to Filter</span>
+              </div>
+              <div id="mdsrCauseBox" class="p-3 space-y-2 text-xs"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-indigo-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-indigo-950 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">🏥 मृत्यु का स्थान (Place of Death)</h3>
+                <span class="text-[10px] text-indigo-200">Facility / Transit / Home</span>
+              </div>
+              <div id="mdsrPlaceBox" class="p-3 space-y-2.5 text-xs"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-amber-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-amber-900 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">⏱️ मृत्यु का समय (When Death Occurred)</h3>
+                <span class="text-[10px] text-amber-200">Stage Breakdown</span>
+              </div>
+              <div id="mdsrTimingBox" class="p-3 space-y-2.5 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- CDR CLINICAL ANALYSIS PANEL -->
+          <div id="cdrAnalysisGrid" class="hidden grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl border border-indigo-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-indigo-950 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">👶 आयु वर्ग (Age Group Breakdown)</h3>
+                <span class="text-[10px] text-indigo-200">Click to Filter</span>
+              </div>
+              <div id="cdrAgeBox" class="p-3 space-y-2 text-xs"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-sky-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-sky-950 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">🏥 मृत्यु का स्थान (Place of Death)</h3>
+                <span class="text-[10px] text-sky-200">Click to Filter</span>
+              </div>
+              <div id="cdrPlaceBox" class="p-3 space-y-2.5 text-xs"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-rose-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-2.5 bg-rose-950 text-white flex justify-between items-center">
+                <h3 class="text-xs font-extrabold">🩺 मृत्यु का कारण (Reason of Death)</h3>
+                <span class="text-[10px] text-rose-200">Click to Filter</span>
+              </div>
+              <div id="cdrReasonBox" class="p-3 space-y-2 text-xs max-h-72 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- NON-OVERLAPPING TOP & POOR COMPARISON BOXES -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-emerald-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 bg-gradient-to-r from-emerald-800 to-teal-700 text-white flex justify-between items-center">
+                <h3 id="wsTop5Title" class="text-xs font-extrabold tracking-wide">🏆 Top 5 Blocks (सर्वश्रेष्ठ प्रदर्शन)</h3>
+                <span id="wsTop5Badge" class="text-[10px] bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">Best Performers</span>
+              </div>
+              <div id="wsTop5List" class="divide-y divide-slate-100 p-2.5"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-rose-200/80 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 bg-gradient-to-r from-rose-800 to-rose-700 text-white flex justify-between items-center">
+                <h3 id="wsPoor5Title" class="text-xs font-extrabold tracking-wide">⚠️ Poor 5 Blocks (न्यूनतम प्रदर्शन)</h3>
+                <span id="wsPoor5Badge" class="text-[10px] bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">Needs Focus</span>
+              </div>
+              <div id="wsPoor5List" class="divide-y divide-slate-100 p-2.5"></div>
+            </div>
+          </div>
+
+          <!-- THRESHOLD COLOR-CODED DATA-LABELED CHART -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+              <div>
+                <h3 id="wsChartTitle" class="text-sm font-extrabold text-slate-800">📊 तुलनात्मक चार्ट (Top से Bottom)</h3>
+                <p id="wsChartSub" class="text-[11px] text-slate-500">QGIS कलर कोड: हरा (&gt;85%), पीला (80–85%), लाल (&lt;80%)</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto pb-1">
+              <div id="wsChartBox" style="height: 290px; min-width: 100%;">
+                <canvas id="wsBarChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- DETAILED DATA TABLE -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+              <h3 id="wsTableTitle" class="text-xs sm:text-sm font-extrabold text-slate-800">📋 विस्तृत ब्लॉक एवं इकाई-वार तालिका</h3>
+              <span id="wsRowCount" class="text-[11px] sm:text-xs font-bold text-teal-800 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">0 Rows</span>
+            </div>
+            <div id="wsTableContainer" class="overflow-x-auto max-h-[480px]"></div>
+          </div>
+
+        </div>
+
+      </main>
+
+      <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 mt-8">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2 text-xs text-slate-500">
+          <span>© 2026 <b>National Health Mission (NHM), Ayodhya</b> — District Program Management Unit</span>
+          <span>Threshold Rules: <b class="text-emerald-700">&gt;85% Green</b> • <b class="text-amber-600">80–85% Yellow</b> • <b class="text-rose-600">&lt;80% Red</b></span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAoqdHg4LAPSfhsU0gLbyAtSp7uIUUg0UQ",
+      authDomain: "asha-payment.firebaseapp.com",
+      databaseURL: "https://asha-payment-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "asha-payment",
+      storageBucket: "asha-payment.firebasestorage.app",
+      messagingSenderId: "117935142167",
+      appId: "1:117935142167:web:e1d5bb9da9f567594eb352",
+      measurementId: "G-43YGRC5CKL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const OTP_MAILER_WEBHOOK = "";
+    const SESSION_KEY = "nhm_ayodhya_officer";
+    const ATTEMPT_KEY = "nhm_login_guard";
+    const SESSION_TTL_MS = 30 * 60 * 1000;
+    const MAX_ATTEMPTS = 5;
+    const LOCK_DURATION_MS = 5 * 60 * 1000;
+
+    let pendingOfficer = null;
+    let activeOtpState = null;
+    let inactivityTimer = null;
+
+    function getAttemptGuard() {
+      try { return JSON.parse(localStorage.getItem(ATTEMPT_KEY) || '{"count":0,"lockUntil":0}'); }
+      catch { return { count: 0, lockUntil: 0 }; }
+    }
+
+    function recordFailedAttempt() {
+      const g = getAttemptGuard();
+      g.count = (g.count || 0) + 1;
+      if (g.count >= MAX_ATTEMPTS) { g.lockUntil = Date.now() + LOCK_DURATION_MS; g.count = 0; }
+      localStorage.setItem(ATTEMPT_KEY, JSON.stringify(g));
+      return g;
+    }
+
+    function clearFailedAttempts() { localStorage.removeItem(ATTEMPT_KEY); }
+
+    async function sha256Hex(text) {
+      const enc = new TextEncoder().encode(String(text));
+      const buf = await crypto.subtle.digest("SHA-256", enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function base32ToBytes(base32) {
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+      const clean = String(base32 || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+      let bits = "";
+      for (const ch of clean) {
+        const val = alphabet.indexOf(ch);
+        if (val >= 0) bits += val.toString(2).padStart(5, "0");
+      }
+      const bytes = [];
+      for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+      return new Uint8Array(bytes);
+    }
+
+    async function generateTotpAt(secretBase32, counter) {
+      const keyBytes = base32ToBytes(secretBase32);
+      if (!keyBytes.length) return "";
+      const cryptoKey = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+      const buf = new ArrayBuffer(8);
+      new DataView(buf).setUint32(4, counter, false);
+      const sig = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, buf));
+      const offset = sig[sig.length - 1] & 0x0f;
+      const code = ((sig[offset] & 0x7f) << 24) | ((sig[offset + 1] & 0xff) << 16) | ((sig[offset + 2] & 0xff) << 8) | (sig[offset + 3] & 0xff);
+      return String(code % 1000000).padStart(6, "0");
+    }
+
+    async function verifyTotpCode(secretBase32, userCode) {
+      const step = Math.floor(Date.now() / 30000);
+      for (const delta of [-1, 0, 1]) {
+        const expected = await generateTotpAt(secretBase32, step + delta);
+        if (expected && expected === String(userCode).trim()) return true;
+      }
+      return false;
+    }
+
+    function generateSixDigitOtp() {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return String(100000 + (arr[0] % 900000));
+    }
+
+    function resetInactivityWatch() {
+      if (inactivityTimer) clearTimeout(inactivityTimer);
+      inactivityTimer = setTimeout(() => {
+        sessionStorage.removeItem(SESSION_KEY);
+        alert("🔒 सुरक्षा कारणों से 30 मिनट की निष्क्रियता के बाद आपका सत्र समाप्त हो गया है। कृपया पुनः लॉगिन करें।");
+        window.location.reload();
+      }, SESSION_TTL_MS);
+    }
+
+    function getValidSavedOfficer() {
+      try {
+        const raw = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+        if (!raw) return null;
+        if (raw.expiresAt && Date.now() > raw.expiresAt) { sessionStorage.removeItem(SESSION_KEY); return null; }
+        return raw;
+      } catch { return null; }
+    }
+
+    let savedOfficer = getValidSavedOfficer();
+
+    function isOfficerHrAuthorized() {
+      if (!savedOfficer) return false;
+      const idLow = String(savedOfficer.id || "").trim().toLowerCase();
+      const keyLow = String(savedOfficer.key || "").trim().toLowerCase();
+      const nameLow = String(savedOfficer.name || "").trim().toLowerCase();
+      if (idLow === "admin" || keyLow === "admin" || nameLow.includes("admin")) return true;
+      if (savedOfficer.hrAccess === true) return true;
+      return portalData.officers?.[savedOfficer.key]?.hrAccess === true;
+    }
+
+    function unlockPortal(officer) {
+      const sessionPayload = { ...officer, expiresAt: Date.now() + SESSION_TTL_MS };
+      savedOfficer = sessionPayload;
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionPayload));
+      clearFailedAttempts();
+
+      document.getElementById("loginOverlay").classList.add("hidden");
+      document.getElementById("portalAppShell").classList.remove("hidden");
+
+      document.getElementById("roleBadge").textContent = officer.role === "DISTRICT" ? "DISTRICT LEVEL" : `BLOCK: ${officer.block}`;
+      document.getElementById("officerNameBadge").textContent = officer.name || officer.id || "Officer";
+
+      ["click", "keydown", "mousemove", "touchstart"].forEach(evt => {
+        window.addEventListener(evt, () => {
+          const cur = getValidSavedOfficer();
+          if (cur) { cur.expiresAt = Date.now() + SESSION_TTL_MS; sessionStorage.setItem(SESSION_KEY, JSON.stringify(cur)); resetInactivityWatch(); }
+        }, { passive: true });
+      });
+      resetInactivityWatch();
+      initPortal();
+    }
+
+    async function triggerSecondFactorOtp(officer) {
+      pendingOfficer = officer;
+      document.getElementById("officerLoginForm").classList.add("hidden");
+      document.getElementById("otpVerifyForm").classList.remove("hidden");
+      document.getElementById("otpErrorMsg").classList.add("hidden");
+      document.getElementById("otpCodeInput").value = "";
+
+      if (officer.totpSecret) {
+        activeOtpState = { mode: "TOTP", expiresAt: Date.now() + 5 * 60 * 1000 };
+        document.getElementById("otpDeliveryHint").textContent = "अपने Authenticator App में दिख रहा 6-अंकों का कोड दर्ज करें।";
+        return;
+      }
+
+      const otp = generateSixDigitOtp();
+      const otpHash = await sha256Hex(`${officer.id}:${otp}`);
+      activeOtpState = { mode: "EMAIL_OTP", otpHash, expiresAt: Date.now() + 5 * 60 * 1000 };
+
+      await set(ref(db, `asha_portal_v2/otp_challenges/${officer.key}`), { otpHash, expiresAt: activeOtpState.expiresAt, createdAt: Date.now() });
+
+      if (OTP_MAILER_WEBHOOK && officer.email) {
+        fetch(OTP_MAILER_WEBHOOK, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: officer.email, name: officer.name, otp }) }).catch(() => {});
+      }
+
+      const maskedEmail = officer.email ? officer.email.replace(/(.{2})(.*)(@.*)/, "$1***$3") : "पंजीकृत Email";
+      document.getElementById("otpDeliveryHint").textContent = `${maskedEmail} पर 6-अंकों का OTP भेजा गया है (5 मिनट तक मान्य)।`;
+    }
+
+    document.getElementById("officerLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const uid = document.getElementById("loginUserId").value.trim();
+      const pwd = document.getElementById("loginPassword").value.trim();
+      const errEl = document.getElementById("loginErrorMsg");
+      const btn = document.getElementById("loginSubmitBtn");
+
+      const guard = getAttemptGuard();
+      if (guard.lockUntil && Date.now() < guard.lockUntil) {
+        const secs = Math.ceil((guard.lockUntil - Date.now()) / 1000);
+        errEl.textContent = `⏳ अत्यधिक गलत प्रयास। कृपया ${secs} सेकंड बाद पुनः प्रयास करें।`;
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "सत्यापन हो रहा है...";
+
+      try {
+        const offSnap = await get(ref(db, "asha_portal_v2/officers"));
+        let matchedOfficer = null;
+        const inputPwdHash = await sha256Hex(pwd);
+
+        if (offSnap.exists()) {
+          const officersObj = offSnap.val() || {};
+          for (const [key, o] of Object.entries(officersObj)) {
+            const candidateIds = [key, o.id, o.userId, o.mobile, o.username].filter(Boolean).map(x => String(x).trim().toLowerCase());
+            const storedPwd = String(o.password || o.pin || o.pass || "").trim();
+            const storedHash = String(o.passwordHash || "").trim().toLowerCase();
+
+            const pwdMatches = (storedHash && storedHash === inputPwdHash) || (storedPwd && storedPwd === pwd);
+            if (candidateIds.includes(uid.toLowerCase()) && pwdMatches) {
+              matchedOfficer = {
+                key, id: o.id || key, name: o.name || key,
+                role: (o.role || (o.block && o.block.toUpperCase() !== "ALL" && o.block.toUpperCase() !== "DISTRICT" ? "BLOCK" : "DISTRICT")).toUpperCase(),
+                block: o.block || "", email: o.email || "", totpSecret: o.totpSecret || "",
+                hrAccess: Boolean(o.hrAccess),
+                otpRequired: Boolean(o.otpRequired || o.totpSecret)
+              };
+              break;
+            }
+          }
+        }
+
+        if (!matchedOfficer && uid.toLowerCase() === "admin" && pwd === "nhm@2026") {
+          matchedOfficer = { key: "admin", id: "admin", name: "District Admin", role: "DISTRICT", block: "ALL", hrAccess: true, otpRequired: false };
+        }
+
+        if (matchedOfficer) {
+          if (matchedOfficer.otpRequired) await triggerSecondFactorOtp(matchedOfficer);
+          else unlockPortal(matchedOfficer);
+        } else {
+          const g = recordFailedAttempt();
+          const rem = MAX_ATTEMPTS - g.count;
+          errEl.textContent = g.lockUntil > Date.now() ? "🔒 5 बार गलत प्रयास के कारण लॉगिन 5 मिनट के लिए लॉक किया गया है।" : `❌ गलत Officer ID या Password। (शेष प्रयास: ${rem})`;
+          errEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        errEl.textContent = "❌ सर्वर त्रुटि: " + err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔐 सुरक्षित सत्यापन करें →";
+      }
+    });
+
+    document.getElementById("otpVerifyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("otpCodeInput").value.trim();
+      const errEl = document.getElementById("otpErrorMsg");
+      const btn = document.getElementById("otpSubmitBtn");
+
+      errEl.classList.add("hidden");
+      if (!pendingOfficer || !activeOtpState) return;
+      if (Date.now() > activeOtpState.expiresAt) {
+        errEl.textContent = "⏰ OTP की समय-सीमा समाप्त हो गई है। कृपया नया OTP भेजें।";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "OTP जाँचा जा रहा है...";
+      try {
+        let verified = activeOtpState.mode === "TOTP"
+          ? await verifyTotpCode(pendingOfficer.totpSecret, code)
+          : (await sha256Hex(`${pendingOfficer.id}:${code}`)) === activeOtpState.otpHash;
+        if (verified) unlockPortal(pendingOfficer);
+        else { recordFailedAttempt(); errEl.textContent = "❌ गलत OTP दर्ज किया गया है।"; errEl.classList.remove("hidden"); }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✅ OTP सत्यापित करें और पोर्टल खोलें →";
+      }
+    });
+
+    document.getElementById("backToLoginBtn").addEventListener("click", () => {
+      pendingOfficer = null; activeOtpState = null;
+      document.getElementById("otpVerifyForm").classList.add("hidden");
+      document.getElementById("officerLoginForm").classList.remove("hidden");
+    });
+
+    document.getElementById("resendOtpBtn").addEventListener("click", async () => {
+      if (pendingOfficer) await triggerSecondFactorOtp(pendingOfficer);
+    });
+
+    window.logoutPortal = function() { sessionStorage.removeItem(SESSION_KEY); window.location.reload(); };
+    window.toggleAccordion = function(menuId, arrowId) {
+      document.getElementById(menuId).classList.toggle("hidden");
+      document.getElementById(arrowId).classList.toggle("-rotate-90");
+    };
+
+    window.toggleSidebar = function() {
+      const sb = document.getElementById("leftSidebar");
+      const bd = document.getElementById("sidebarBackdrop");
+      const expandBtn = document.getElementById("expandSidebarBtn");
+      if (window.innerWidth >= 1024) {
+        const isCollapsed = sb.classList.toggle("sidebar-collapsed");
+        if (expandBtn) expandBtn.classList.toggle("hidden", !isCollapsed);
+      } else {
+        sb.classList.toggle("-translate-x-full");
+        bd.classList.toggle("hidden");
+      }
+    };
+
+    function toWorkerList(entry) {
+      if (!entry || typeof entry !== "object") return [];
+      if (Array.isArray(entry)) return entry.filter(w => w && typeof w === "object");
+      if ("n" in entry || "p" in entry || "id" in entry) return [entry];
+      return Object.values(entry).filter(w => w && typeof w === "object");
+    }
+
+    const PROGRAMS = {
+      overview: {
+        category: "0. District Overview",
+        badgeClass: "bg-teal-100 text-teal-800",
+        title: "NHM अयोध्या — समग्र कार्यक्रम समीक्षा स्कोरकार्ड",
+        sub: "सभी स्वास्थ्य कार्यक्रमों की रीयल-टाइम स्थिति (किसी भी कार्ड पर क्लिक करके विस्तृत रिपोर्ट देखें)",
+        mode: "overview"
+      },
+      jsy: {
+        category: "1. Maternal Health",
+        badgeClass: "bg-amber-100 text-amber-800",
+        title: "JSY Payment — ब्लॉक एवं इकाई-वार समीक्षा",
+        sub: "जननी सुरक्षा योजना संस्थागत प्रसव सत्यापन, MOIC स्वीकृति एवं भुगतान प्रतिशत",
+        dbNode: "jsy_portal",
+        mode: "jsy"
+      },
+      mh_anc_hmis: {
+        category: "1. Maternal Health",
+        badgeClass: "bg-amber-100 text-amber-800",
+        title: "ANC Coverage (HMIS) — समीक्षा",
+        sub: "HMIS रिपोर्ट के अनुसार प्रथम तिमाही एवं 4+ ANC कवरेज प्रतिशत",
+        dbNode: "mh_anc_hmis",
+        mode: "generic"
+      },
+      mh_maternal_death: {
+        category: "1. Maternal Health",
+        badgeClass: "bg-rose-100 text-rose-800",
+        title: "Maternal Death (MDSR) — मृत्यु कारण एवं ब्लॉकवार विश्लेषण",
+        sub: "मृत्यु के कारण (Cause), स्थान (Place), समय (Stage), Top/Bottom ब्लॉक व ऑडिट स्थिति",
+        dbNode: "mh_maternal_death",
+        mode: "mdsr"
+      },
+      mh_child_death: {
+        category: "1. Maternal Health",
+        badgeClass: "bg-rose-100 text-rose-800",
+        title: "Child Death (CDR) — आयु वर्ग, मृत्यु स्थान एवं कारण विश्लेषण",
+        sub: "शिशु मृत्यु का आयु वर्ग (Age Group), मृत्यु स्थान (Place of Death), मृत्यु का कारण (Reason) एवं ब्लॉकवार समीक्षा",
+        dbNode: "mh_child_death",
+        mode: "cdr"
+      },
+      asha: {
+        category: "2. Community Process",
+        badgeClass: "bg-teal-100 text-teal-800",
+        title: "ASHA Payment — ब्लॉक एवं आशा-वार प्रोत्साहन राशि समीक्षा",
+        sub: "माह-वार प्रोत्साहन भुगतान, औसत भुगतान प्रति आशा एवं शून्य भुगतान (Zero Paid) सूची",
+        dbNode: "workers",
+        mode: "asha"
+      },
+      abha: {
+        category: "2. Community Process",
+        badgeClass: "bg-sky-100 text-sky-800",
+        title: "ABHA ID — ब्लॉक एवं लोकेशन-वार प्रगति समीक्षा (New Format)",
+        sub: "Total Members के सापेक्ष Offline + Online ABHA निर्माण प्रतिशत, Family Cohorts एवं Seeded ABHA",
+        dbNode: "abha_portal",
+        mode: "abha"
+      },
+      rbsk: {
+        category: "3. RBSK",
+        badgeClass: "bg-purple-100 text-purple-800",
+        title: "RBSK — राष्ट्रीय बाल स्वास्थ्य कार्यक्रम समीक्षा",
+        sub: "मोबाइल हेल्थ टीम विज़िट, आंगनवाड़ी व स्कूल स्क्रीनिंग एवं DEIC रेफरल प्रगति",
+        dbNode: "rbsk",
+        mode: "generic"
+      },
+      qa: {
+        category: "4. Quality Assurance",
+        badgeClass: "bg-emerald-100 text-emerald-800",
+        title: "NQAS Certification — प्रमाणीकरण समीक्षा",
+        sub: "Quality Certified, Conditional एवं Deferred स्वास्थ्य इकाइयों का ब्लॉक-वार विवरण",
+        dbNode: "quality_assurance",
+        mode: "qa"
+      },
+      qa_kayakalp: {
+        category: "4. Quality Assurance",
+        badgeClass: "bg-emerald-100 text-emerald-800",
+        title: "KAYAKALP — स्वच्छता एवं गुणवत्ता समीक्षा",
+        sub: "कायाकल्प मूल्यांकन स्कोर एवं प्रमाणित स्वास्थ्य इकाइयों की प्रगति",
+        dbNode: "qa_kayakalp",
+        mode: "generic"
+      },
+      ncd: {
+        category: "5. NCD",
+        badgeClass: "bg-rose-100 text-rose-800",
+        title: "NCD Composite Score — समग्र स्कोर समीक्षा",
+        sub: "NP-NCD कार्यक्रम के अंतर्गत ब्लॉक-वार Composite Score, HTN/DM व ANM/CHO/MO लॉगिन",
+        dbNode: "ncd_screening",
+        mode: "ncd"
+      },
+      ncd_mo_exam: {
+        category: "5. NCD",
+        badgeClass: "bg-amber-100 text-amber-800",
+        title: "NCD MO Examination — चिकित्सा अधिकारी (MO) एवं ब्लॉकवार परीक्षण समीक्षा",
+        sub: "माह-वार (Month-wise) MO Examined vs Not Examined, Members Examined, Under Treatment एवं Referred समीक्षा",
+        dbNode: "mo_performance",
+        mode: "mo_exam"
+      },
+      hr_dashboard: {
+        category: "6. Human Resource (Restricted Access)",
+        badgeClass: "bg-purple-100 text-purple-900",
+        title: "Human Resource (HR) — eHRMS Manpower, Block Mapping, Service Book & Audit",
+        sub: "Block-mapped कार्यरत बल, Cadre-wise इस्तीफ़ा (Attrition), Service Book लंबित स्थिति एवं eHRMS डेटा ऑडिट",
+        dbNode: "hr_analytics",
+        mode: "hr"
+      }
+    };
+
+    let portalData = {};
+    let flatAshaWorkers = [];
+    let scToBlockLookup = new Map();
+    let activeProg = "overview";
+    let currentExportRows = [];
+    let wsChart = null;
+    let hrBlockChartInstance = null;
+    let hrDonutChartInstance = null;
+
+    function getThresholdColor(pct) {
+      if (pct > 85) return "#059669";
+      if (pct >= 80) return "#d97706";
+      return "#e11d48";
+    }
+
+    function getDeathCountColor(cnt) {
+      if (cnt >= 4) return "#be123c";
+      if (cnt >= 2) return "#d97706";
+      return "#0284c7";
+    }
+
+    function normalizeAyodhyaBlock(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      const key = s.toUpperCase().replace(/[^A-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      if (key.includes("AMANI") || key.includes("KHANDASA")) return "Amaniganj";
+      if (key.includes("BIKA")) return "Bikapur";
+      if (key.includes("HARING") || key.includes("HARIY") || key.includes("HAIRIN")) return "Haringtonganj";
+      if (key.includes("MASOD") || key.includes("MASAUD")) return "Masodha";
+      if (key.includes("MAWA") || key.includes("MAVA") || key.includes("SUNWA")) return "Mawai";
+      if (key.includes("MAYA") || key.includes("GOSAIGANJ")) return "Maya Bazar";
+      if (key.includes("MILKI")) return "Milkipur";
+      if (key.includes("PURA") || key.includes("POORA")) return "Pura Bazar";
+      if (key.includes("RUDAU") || key.includes("RUDOU") || key.includes("KHAIRANPUR")) return "Rudauli";
+      if (key.includes("SOHAW")) return "Sohawal";
+      if (key.includes("TARUN") || key.includes("HAIDARGANJ")) return "Tarun";
+      if (key.includes("URBAN") || key.includes("UPHC") || key.includes("UHWC") || key.includes("MUNICIPAL")) return "Urban";
+      return s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function inferHrBlock(place, subCat) {
+      const p = String(place || "").trim();
+      const up = p.toUpperCase();
+      const scCat = String(subCat || "").toUpperCase();
+
+      if (scCat.includes("DHM") || scCat.includes("DHF") || up.includes("DISTRICT HOSPITAL") || up.includes("DISTRICT WOMEN") || up.includes("DISTRICT COMBINED") || up.includes("SRI RAM HOSPITAL")) return "District Hospitals";
+      if (scCat.includes("MEDICAL COLLEGE") || up.includes("MEDICAL COLLEGE")) return "Medical College";
+      if (scCat.includes("CMO") || scCat.includes("AD OFFICE") || scCat.includes("DPMU") || scCat === "OFFICE" || up.includes("CMO AYODHYA") || up.includes("DHS AYODHYA")) return "District Offices (CMO/DPMU)";
+      if (up.includes("100 BED") || up.includes("KUMARGANJ")) return "Amaniganj";
+
+      const directBlock = normalizeAyodhyaBlock(p);
+      const standardBlocks = ["Amaniganj", "Bikapur", "Haringtonganj", "Masodha", "Mawai", "Maya Bazar", "Milkipur", "Pura Bazar", "Rudauli", "Sohawal", "Tarun", "Urban"];
+      if (standardBlocks.includes(directBlock)) return directBlock;
+
+      const cleanSc = up.replace(/\b(SC|HWC|AAM|PHC|CHC|UPHC|UHWC|SUB\s*CENTER)\b/g, "").replace(/[^A-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      if (cleanSc && scToBlockLookup.has(cleanSc)) return scToBlockLookup.get(cleanSc);
+
+      return "Other / Unmapped SC";
+    }
+
+    function normalizeAbhaRow(r) {
+      const block = normalizeAyodhyaBlock(r.b || r.block || r.Block || "");
+      const location = String(r.l || r.location || r.sc || r.ashaName || "-").trim();
+      const vhir = Number(r.vf ?? r.vhir ?? 0) || 0;
+      const ri = Number(r.rf ?? r.ri ?? 0) || 0;
+      const safeMother = Number(r.sf ?? r.safeMother ?? 0) || 0;
+      const members = Number(r.m ?? r.pop ?? 0) || 0;
+      const offline = Number(r.off ?? 0) || 0;
+      const online = Number(r.on ?? 0) || 0;
+      const totalAbha = ("off" in r || "on" in r) ? (offline + online) : (Number(r.created) || 0);
+      const seeded = Number(r.sd ?? r.seeded ?? 0) || 0;
+      return { date: r.date || "", block, location, vhir, ri, safeMother, members, offline, online, totalAbha, seeded };
+    }
+
+    function normalizeCdrAgeGroup(r) {
+      if (r.ageGroup && r.ageGroup !== "Not Specified") return r.ageGroup;
+      const d = Number(r.ageDays);
+      if (Number.isFinite(d) && d >= 0) {
+        if (d <= 28) return "0–28 Days (Neonatal)";
+        if (d <= 365) return "29 Days–1 Yr (Infant)";
+        return "1–5 Years (Child)";
+      }
+      return "Not Specified";
+    }
+
+    function normalizeCdrPlace(r) {
+      const s = String(r.place || "").trim();
+      if (!s) return "Not Specified";
+      const low = s.toLowerCase();
+      if (low.includes("transit")) return "Transit";
+      if (low.includes("home")) return "Home";
+      if (low.includes("private") || low.includes("other")) return "Private / Other Facility";
+      if (low.includes("health facility") || low.includes("facility")) return "Health Facility";
+      return s;
+    }
+
+    function normalizeCdrReason(r) {
+      const s = String(r.reason || r.cause || "").replace(/\s+/g, " ").trim();
+      if (!s || /^(na|n\/a|no|nil|none|mna|not specified|-|\.+)$/i.test(s)) return "Not Specified";
+      return s;
+    }
+
+    function getRecordsForProgram(key) {
+      const meta = PROGRAMS[key];
+      if (!meta || meta.mode === "overview") return [];
+      if (meta.mode === "asha") return flatAshaWorkers;
+      const mod = portalData[meta.dbNode];
+      if (!mod) return [];
+      if (meta.mode === "jsy" || meta.mode === "abha") return mod.records || [];
+      if (meta.mode === "mo_exam") return mod.records || mod.rows || [];
+      if (meta.mode === "ncd") return mod.units || [];
+      return mod.rows || mod.records || [];
+    }
+
+    window.filterByAgeGroup = function(ageName) {
+      const ageSel = document.getElementById("wsDateFilter");
+      if (!ageSel) return;
+      ageSel.value = (ageSel.value === ageName) ? "ALL" : ageName;
+      renderActiveProgram();
+    };
+
+    window.filterByPlace = function(placeName) {
+      const placeSel = document.getElementById("wsPlaceFilter");
+      if (!placeSel) return;
+      placeSel.value = (placeSel.value === placeName) ? "ALL" : placeName;
+      renderActiveProgram();
+    };
+
+    window.filterByCause = function(causeName) {
+      const causeSel = document.getElementById("wsCauseFilter");
+      if (!causeSel) return;
+      causeSel.value = (causeSel.value === causeName) ? "ALL" : causeName;
+      renderActiveProgram();
+    };
+
+    async function initPortal() {
+      try {
+        const snap = await get(ref(db, "asha_portal_v2"));
+        if (snap.exists()) {
+          portalData = snap.val() || {};
+        }
+
+        scToBlockLookup.clear();
+        (portalData.abha_portal?.records || []).forEach(r => {
+          const blk = normalizeAyodhyaBlock(r.b || r.block || "");
+          const loc = String(r.l || r.location || "").toUpperCase().replace(/\b(SC|HWC|AAM|PHC|CHC|UPHC|UHWC|SUB\s*CENTER)\b/g, "").replace(/[^A-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+          if (blk && loc) scToBlockLookup.set(loc, blk);
+        });
+
+        flatAshaWorkers = [];
+        for (const entry of Object.values(portalData.workers || {})) {
+          toWorkerList(entry).forEach(w => {
+            const blk = normalizeAyodhyaBlock(w.b || "");
+            const sc = String(w.s || "").toUpperCase().replace(/\b(SC|HWC|AAM|SUB\s*CENTER)\b/g, "").replace(/[^A-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+            if (blk && sc && !scToBlockLookup.has(sc)) scToBlockLookup.set(sc, blk);
+
+            flatAshaWorkers.push({
+              id: w.id || "", name: w.n || "Unknown", block: (w.b || "Other").trim(),
+              sc: (w.s || "-").trim(), village: (w.v || "-").trim(), total: Number(w.t) || 0, p: w.p || {}
+            });
+          });
+        }
+        if (flatAshaWorkers.length > 0) document.getElementById("cnt_asha").textContent = flatAshaWorkers.length.toLocaleString("en-IN");
+
+        const instRows = portalData.mh_inst_delivery?.rows || [];
+        if (instRows.length > 0) document.getElementById("cnt_mh_inst_delivery").textContent = `${instRows.length}`;
+
+        const delEkavachRows = portalData.mh_delivery_ekavach?.rows || [];
+        if (delEkavachRows.length > 0) document.getElementById("cnt_mh_delivery_ekavach").textContent = `${delEkavachRows.length}`;
+
+        const ancRows = portalData.mh_anc_ekavach?.rows || [];
+        if (ancRows.length > 0) document.getElementById("cnt_mh_anc_ekavach").textContent = `${ancRows.length}`;
+
+        const choRows = portalData.tele_cho?.rows || [];
+        const moRows = portalData.tele_mo?.rows || [];
+        const choTc = choRows.reduce((s, r) => s + (Number(r.tc) || 0), 0);
+        const moTc = moRows.reduce((s, r) => s + (Number(r.tc) || 0), 0);
+        if (choTc > 0) document.getElementById("cnt_tele_cho").textContent = `${choTc.toLocaleString("en-IN")}`;
+        if (moTc > 0) document.getElementById("cnt_tele_mo").textContent = `${moTc.toLocaleString("en-IN")}`;
+
+        Object.keys(PROGRAMS).forEach(k => {
+          if (k === "asha" || k === "overview") return;
+          const list = getRecordsForProgram(k);
+          const cntEl = document.getElementById(`cnt_${k}`);
+          if (cntEl && list.length) {
+            if (k === "qa") {
+              const cert = list.filter(x => x.status === "Quality Certified").length;
+              cntEl.textContent = `${cert}/${list.length}`;
+            } else if (k === "hr_dashboard") {
+              const act = list.filter(x => x.status === "Active").length;
+              cntEl.textContent = `${act}`;
+            } else {
+              cntEl.textContent = `${list.length}`;
+            }
+          }
+        });
+
+        const urlProg = new URLSearchParams(window.location.search).get("prog");
+        const hrAllowed = isOfficerHrAuthorized();
+        const initialProg = (urlProg && PROGRAMS[urlProg] && (urlProg !== "hr_dashboard" || hrAllowed)) ? urlProg : "overview";
+        selectSubProgram(initialProg);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderOverviewScorecard() {
+      const grid = document.getElementById("overviewCardsGrid");
+      const jsyRecs = portalData.jsy_portal?.records || [];
+      const jsyDel = jsyRecs.reduce((s, r) => s + (Number(r.del) || 0), 0);
+      const jsyPay = jsyRecs.reduce((s, r) => s + (Number(r.pay) || 0), 0);
+      const jsyPct = jsyDel > 0 ? ((jsyPay / jsyDel) * 100).toFixed(1) : "0.0";
+
+      const abhaRecs = (portalData.abha_portal?.records || []).map(normalizeAbhaRow);
+      const abhaMem = abhaRecs.reduce((s, r) => s + r.members, 0);
+      const abhaTot = abhaRecs.reduce((s, r) => s + r.totalAbha, 0);
+      const abhaPct = abhaMem > 0 ? ((abhaTot / abhaMem) * 100).toFixed(1) : "0.0";
+
+      const moRecs = portalData.mo_performance?.records || [];
+      const moAct = moRecs.filter(r => r.type === "MO Examined" || Number(r.examined || 0) > 0).length;
+      const moExamSum = moRecs.reduce((s, r) => s + (Number(r.examined) || 0), 0);
+
+      const ncdScore = portalData.ncd_screening?.district?.score || "—";
+      const mdsrRecs = portalData.mh_maternal_death?.rows || [];
+      const cdrRecs = portalData.mh_child_death?.rows || [];
+      const qaRecs = portalData.quality_assurance?.rows || [];
+      const qaCert = qaRecs.filter(r => r.status === "Quality Certified").length;
+
+      const hrRecs = portalData.hr_analytics?.rows || [];
+      const hrAct = hrRecs.filter(r => r.status === "Active").length;
+
+      const cards = [
+        { prog: "jsy", title: "1. JSY Payment", val: `${jsyPct}%`, sub: `Paid: ${jsyPay.toLocaleString("en-IN")} / ${jsyDel.toLocaleString("en-IN")} Del`, color: "border-l-amber-500" },
+        { prog: "abha", title: "2. ABHA ID Coverage", val: `${abhaPct}%`, sub: `Generated: ${abhaTot.toLocaleString("en-IN")}`, color: "border-l-sky-500" },
+        { prog: "ncd_mo_exam", title: "5. NCD MO Examination", val: `${moExamSum.toLocaleString("en-IN")}`, sub: `${moAct} / ${moRecs.length} MOs Active`, color: "border-l-indigo-600" },
+        { prog: "ncd", title: "5. NCD Composite Score", val: `${ncdScore}%`, sub: "District Composite Index", color: "border-l-rose-500" },
+        { prog: "mh_maternal_death", title: "1. Maternal Death (MDSR)", val: `${mdsrRecs.length} Cases`, sub: `Audited: ${mdsrRecs.filter(x => x.audit === "Yes").length}`, color: "border-l-rose-700" },
+        { prog: "mh_child_death", title: "1. Child Death (CDR)", val: `${cdrRecs.length} Cases`, sub: "District CDR Registry", color: "border-l-orange-500" },
+        { prog: "qa", title: "4. Quality Assurance (NQAS)", val: `${qaCert} / ${qaRecs.length}`, sub: "Quality Certified Units", color: "border-l-emerald-600" },
+        { prog: "asha", title: "2. ASHA Incentives", val: `${flatAshaWorkers.length.toLocaleString("en-IN")}`, sub: "Active ASHA Workers", color: "border-l-teal-600" }
+      ];
+
+      if (isOfficerHrAuthorized()) {
+        cards.push({ prog: "hr_dashboard", title: "🔒 6. Human Resource (HR)", val: `${hrAct} Active`, sub: `Total eHRMS Records: ${hrRecs.length}`, color: "border-l-purple-700" });
+      }
+
+      grid.innerHTML = cards.map(c => `
+        <div onclick="selectSubProgram('${c.prog}')" class="cursor-pointer bg-white hover:bg-slate-50 p-4 rounded-2xl border border-slate-200 border-l-4 ${c.color} shadow-sm transition transform hover:-translate-y-0.5">
+          <div class="text-xs font-bold text-slate-500">${c.title}</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">${c.val}</div>
+          <div class="text-[11px] font-semibold text-slate-500 mt-1 flex justify-between items-center">
+            <span>${c.sub}</span>
+            <span class="text-teal-700 font-bold">Open →</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.selectSubProgram = function(key) {
+      if (key === "hr_dashboard" && !isOfficerHrAuthorized()) {
+        alert("⛔ आपको Human Resource (HR) डैशबोर्ड देखने की अनुमति नहीं है। कृपया Admin से Authorization लें।");
+        return selectSubProgram("overview");
+      }
+
+      activeProg = key;
+
+      document.querySelectorAll(".nav-sub-btn").forEach(btn => btn.classList.remove("active"));
+      const activeBtn = document.getElementById(`nav_${key}`);
+      if (activeBtn) activeBtn.classList.add("active");
+
+      const isOverview = key === "overview";
+      document.getElementById("overviewSection").classList.toggle("hidden", !isOverview);
+      document.getElementById("programWorkspace").classList.toggle("hidden", isOverview);
+
+      const fullMdsrBtn = document.getElementById("wsFullMdsrLink");
+      if (fullMdsrBtn) fullMdsrBtn.classList.toggle("hidden", key !== "mh_maternal_death");
+
+      const hrCorrBtn = document.getElementById("btnHrCorrections");
+      if (hrCorrBtn) hrCorrBtn.classList.toggle("hidden", key !== "hr_dashboard");
+
+      const hrGrid = document.getElementById("hrAnalysisGrid");
+      if (hrGrid) hrGrid.classList.toggle("hidden", key !== "hr_dashboard");
+
+      const abhaGrid = document.getElementById("abhaAnalysisGrid");
+      if (abhaGrid) { abhaGrid.classList.toggle("hidden", key !== "abha"); abhaGrid.classList.toggle("grid", key === "abha"); }
+
+      const mdsrGrid = document.getElementById("mdsrAnalysisGrid");
+      if (mdsrGrid) { mdsrGrid.classList.toggle("hidden", key !== "mh_maternal_death"); mdsrGrid.classList.toggle("grid", key === "mh_maternal_death"); }
+
+      const cdrGrid = document.getElementById("cdrAnalysisGrid");
+      if (cdrGrid) { cdrGrid.classList.toggle("hidden", key !== "mh_child_death"); cdrGrid.classList.toggle("grid", key === "mh_child_death"); }
+
+      if (window.innerWidth < 1024 && !document.getElementById("leftSidebar").classList.contains("-translate-x-full")) {
+        toggleSidebar();
+      }
+
+      const meta = PROGRAMS[key];
+      const catEl = document.getElementById("wsCategoryPill");
+      catEl.textContent = meta.category;
+      catEl.className = `text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${meta.badgeClass}`;
+      document.getElementById("wsTitle").textContent = meta.title;
+      document.getElementById("wsSubTitle").textContent = meta.sub;
+
+      if (isOverview) {
+        document.getElementById("wsUpdatedBadge").textContent = "Live Scorecard";
+        renderOverviewScorecard();
+        return;
+      }
+
+      const legendBar = document.getElementById("wsLegendBar");
+      const chartSub = document.getElementById("wsChartSub");
+      if (meta.mode === "hr") {
+        legendBar.innerHTML = `
+          <span class="flex items-center gap-1 text-purple-800"><span class="w-2.5 h-2.5 rounded-full bg-purple-700 inline-block"></span> Active Staff Count (Designation-wise)</span>
+          <span class="flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> Attrition / Resigned Tracked</span>
+        `;
+        chartSub.textContent = "पदनाम-वार (Designation-wise) कुल कार्यरत कर्मचारियों की संख्या (Top से Bottom)";
+      } else if (meta.mode === "mo_exam") {
+        legendBar.innerHTML = `
+          <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> &ge;200 Examined</span>
+          <span class="flex items-center gap-1 text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> 50–199 Examined</span>
+          <span class="flex items-center gap-1 text-rose-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> &lt;50 Examined</span>
+        `;
+        chartSub.textContent = "ब्लॉक / चिकित्सा अधिकारी-वार Total Members Examined तुलना (Top से Bottom)";
+      } else if (meta.mode === "mdsr" || meta.mode === "cdr") {
+        const deathLabel = meta.mode === "cdr" ? "शिशु मृत्यु" : "मातृ मृत्यु";
+        legendBar.innerHTML = `
+          <span class="flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded-full bg-rose-700 inline-block"></span> ≥4 Deaths (High)</span>
+          <span class="flex items-center gap-1 text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> 2–3 Deaths</span>
+          <span class="flex items-center gap-1 text-sky-700"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span> 1 Death</span>
+        `;
+        chartSub.textContent = `ब्लॉक-वार कुल ${deathLabel} रिपोर्ट संख्या (अधिकतम से न्यूनतम मृत्यु के क्रम में)`;
+      } else {
+        legendBar.innerHTML = `
+          <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> &gt;85% Best</span>
+          <span class="flex items-center gap-1 text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> 80–85% Moderate</span>
+          <span class="flex items-center gap-1 text-rose-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> &lt;80% Focus</span>
+        `;
+        chartSub.textContent = "QGIS कलर कोड: हरा (>85%), पीला (80–85%), लाल (<80%)";
+      }
+
+      const mod = portalData[meta.dbNode] || {};
+      if (meta.mode === "asha") {
+        const months = (portalData.months || []).join(", ");
+        document.getElementById("wsUpdatedBadge").textContent = months ? `माह: ${months}` : "ASHA Portal Live";
+      } else if (meta.mode === "hr") {
+        document.getElementById("wsUpdatedBadge").textContent = `eHRMS Date: ${mod.reportDate || mod.updatedAt || "Live"}`;
+      } else {
+        document.getElementById("wsUpdatedBadge").textContent = `अपडेट: ${mod.updatedAt || "N/A"}`;
+      }
+
+      const records = getRecordsForProgram(key);
+      const dateSel = document.getElementById("wsDateFilter");
+      const placeSel = document.getElementById("wsPlaceFilter");
+      const causeSel = document.getElementById("wsCauseFilter");
+      const sel = document.getElementById("wsBlockFilter");
+
+      if (meta.mode === "hr") {
+        const cadres = Array.from(new Set(records.map(r => r.cadre).filter(Boolean))).sort();
+        dateSel.innerHTML = `<option value="ALL">🩺 Cadre: All (${cadres.length})</option>` + cadres.map(c => `<option value="${c}">${c}</option>`).join("");
+        dateSel.classList.remove("hidden");
+
+        placeSel.innerHTML = `
+          <option value="ALL">📊 Status: All (${records.length})</option>
+          <option value="Active">✅ Active Only</option>
+          <option value="Resigned">⚠️ Resigned (Attrition)</option>
+          <option value="SB_PENDING">📒 Service Book Not Prepared</option>
+          <option value="RETIRE_SOON">⏳ Retiring in 3 Yrs (2026–29)</option>
+          <option value="ANOMALY">🚨 eHRMS Date/Age Anomaly</option>
+        `;
+        placeSel.classList.remove("hidden");
+
+        const subCats = Array.from(new Set(records.map(r => r.subCategory).filter(Boolean))).sort();
+        causeSel.innerHTML = `<option value="ALL">🏥 Facility Tier: All (${subCats.length})</option>` + subCats.map(sc => `<option value="${sc}">${sc}</option>`).join("");
+        causeSel.classList.remove("hidden");
+
+        const mappedBlocks = Array.from(new Set(records.map(r => inferHrBlock(r.place, r.subCategory)))).sort();
+        sel.disabled = false;
+        sel.innerHTML = `<option value="ALL">🏛️ All Mapped Blocks (${mappedBlocks.length})</option>` + mappedBlocks.map(b => `<option value="${b}">${b}</option>`).join("");
+      } else if ((meta.mode === "jsy" || meta.mode === "abha") && records.length) {
+        const dates = Array.from(new Set(records.map(r => r.date).filter(Boolean)));
+        dateSel.innerHTML = dates.map(d => `<option value="${d}">📅 दिनांक: ${d}</option>`).join("");
+        if (mod.latestDate && dates.includes(mod.latestDate)) dateSel.value = mod.latestDate;
+        dateSel.classList.remove("hidden");
+        placeSel.classList.add("hidden");
+        causeSel.classList.add("hidden");
+      } else if (meta.mode === "mo_exam") {
+        const months = Array.from(new Set(records.map(r => String(r.month || "Nov-26").trim()).filter(Boolean)));
+        dateSel.innerHTML = months.map(m => `<option value="${m}">📅 Month: ${m}</option>`).join("") +
+          (months.length > 1 ? `<option value="ALL">📅 All Months (${months.length})</option>` : "");
+        if (mod.monthLabel && months.includes(mod.monthLabel)) dateSel.value = mod.monthLabel;
+        else if (months.length) dateSel.value = months[months.length - 1];
+        dateSel.classList.remove("hidden");
+
+        placeSel.innerHTML = `
+          <option value="ALL">👨‍⚕️ Status: All MOs</option>
+          <option value="MO Examined">✅ MO Examined (Active)</option>
+          <option value="MO Not Examined">⚠️ MO Not Examined (Zero)</option>
+        `;
+        placeSel.classList.remove("hidden");
+        causeSel.classList.add("hidden");
+      } else if (meta.mode === "asha" && (portalData.months || []).length) {
+        const months = (portalData.months || []).slice().sort().reverse();
+        dateSel.innerHTML = `<option value="ALL">📅 सभी माह (All Months)</option>` + months.map(m => `<option value="${m}">📅 माह: ${m}</option>`).join("");
+        dateSel.classList.remove("hidden");
+        placeSel.classList.add("hidden");
+        causeSel.classList.add("hidden");
+      } else if (meta.mode === "mdsr") {
+        dateSel.innerHTML = `<option value="ALL">📋 Audit Status: All</option><option value="Yes">✅ Audited (Yes)</option><option value="No">⚠️ Pending Audit (No)</option>`;
+        dateSel.classList.remove("hidden");
+        placeSel.classList.add("hidden");
+        const causes = Array.from(new Set(records.map(r => r.cause || "Not Specified"))).sort();
+        causeSel.innerHTML = `<option value="ALL">🩺 Cause of Death: All</option>` + causes.map(c => `<option value="${c}">${c}</option>`).join("");
+        causeSel.classList.remove("hidden");
+      } else if (meta.mode === "cdr") {
+        const ageGroups = Array.from(new Set(records.map(r => normalizeCdrAgeGroup(r)))).sort();
+        dateSel.innerHTML = `<option value="ALL">👶 Age Group: All</option>` + ageGroups.map(ag => `<option value="${ag}">${ag}</option>`).join("");
+        dateSel.classList.remove("hidden");
+        const places = Array.from(new Set(records.map(r => normalizeCdrPlace(r)))).sort();
+        placeSel.innerHTML = `<option value="ALL">🏥 Place of Death: All</option>` + places.map(pl => `<option value="${pl}">${pl}</option>`).join("");
+        placeSel.classList.remove("hidden");
+        const reasons = Array.from(new Set(records.map(r => normalizeCdrReason(r)))).sort();
+        causeSel.innerHTML = `<option value="ALL">🩺 Reason of Death: All</option>` + reasons.map(rs => `<option value="${rs}">${rs}</option>`).join("");
+        causeSel.classList.remove("hidden");
+      } else {
+        dateSel.classList.add("hidden");
+        placeSel.classList.add("hidden");
+        causeSel.classList.add("hidden");
+      }
+
+      if (meta.mode !== "hr") {
+        const blocks = Array.from(new Set(records.map(r => {
+          if (meta.mode === "abha") return normalizeAyodhyaBlock(r.b || r.block || "");
+          if (meta.mode === "mo_exam") return String(r.block || "District / Other").trim();
+          const blockField = meta.mode === "ncd" ? "unit" : ("block" in r ? "block" : (Object.keys(r).find(k => /block/i.test(k)) || Object.keys(r)[0]));
+          const rawB = String(r[blockField] || "").trim();
+          return meta.mode === "cdr" ? normalizeAyodhyaBlock(rawB) : rawB;
+        }).filter(Boolean))).sort();
+
+        sel.disabled = false;
+        sel.innerHTML = `<option value="ALL">All ${blocks.length || 13} ${(meta.mode === "ncd" || meta.mode === "mo_exam") ? "Units / Blocks" : "Blocks (जनपद अयोध्या)"}</option>` +
+          blocks.map(b => `<option value="${b}">${b}</option>`).join("");
+
+        if (savedOfficer && savedOfficer.role !== "DISTRICT" && savedOfficer.block) {
+          const officerNorm = normalizeAyodhyaBlock(savedOfficer.block);
+          const m = blocks.find(b => b.toLowerCase() === savedOfficer.block.toLowerCase() || b.toLowerCase().includes(officerNorm.toLowerCase()));
+          if (m) { sel.value = m; sel.disabled = true; }
+        }
+      }
+
+      renderActiveProgram();
+    };
+
+    window.renderActiveProgram = function() {
+      if (activeProg === "overview") return renderOverviewScorecard();
+
+      const meta = PROGRAMS[activeProg];
+      let records = getRecordsForProgram(activeProg);
+      const selDate = document.getElementById("wsDateFilter").value;
+      const selPlace = document.getElementById("wsPlaceFilter").value;
+      const selCause = document.getElementById("wsCauseFilter").value;
+      const selBlk = document.getElementById("wsBlockFilter").value;
+      const searchQ = document.getElementById("wsSearchInput").value.trim().toLowerCase();
+      const insightsEl = document.getElementById("autoInsightsContent");
+
+      if (!records.length) {
+        document.getElementById("kpi1Val").textContent = "0";
+        document.getElementById("kpi2Val").textContent = "—";
+        document.getElementById("kpi3Val").textContent = "—";
+        document.getElementById("kpi4Val").textContent = "—";
+        insightsEl.innerHTML = `<p>अभी इस मॉड्यूल का डेटा अपलोड नहीं है। कृपया <b>admin.html</b> से Excel अपलोड करें।</p>`;
+        document.getElementById("wsTop5List").innerHTML = `<p class="p-4 text-xs text-slate-400">डेटा प्रतीक्षित...</p>`;
+        document.getElementById("wsPoor5List").innerHTML = `<p class="p-4 text-xs text-slate-400">डेटा प्रतीक्षित...</p>`;
+        document.getElementById("wsTableContainer").innerHTML = `<p class="p-8 text-center text-xs text-slate-500">डेटा उपलब्ध नहीं है।</p>`;
+        document.getElementById("wsRowCount").textContent = "0 Rows";
+        if (wsChart) wsChart.destroy();
+        return;
+      }
+
+      if ((meta.mode === "jsy" || meta.mode === "abha") && selDate) {
+        records = records.filter(r => r.date === selDate);
+      } else if (meta.mode === "mo_exam") {
+        if (selDate && selDate !== "ALL") records = records.filter(r => String(r.month || "Nov-26").trim() === selDate);
+        if (selPlace && selPlace !== "ALL") records = records.filter(r => String(r.type || "").trim() === selPlace);
+      } else if (meta.mode === "mdsr") {
+        if (selDate && selDate !== "ALL") records = records.filter(r => String(r.audit || "").toLowerCase() === selDate.toLowerCase());
+        if (selCause && selCause !== "ALL") records = records.filter(r => (r.cause || "Not Specified") === selCause);
+      } else if (meta.mode === "cdr") {
+        if (selDate && selDate !== "ALL") records = records.filter(r => normalizeCdrAgeGroup(r) === selDate);
+        if (selPlace && selPlace !== "ALL") records = records.filter(r => normalizeCdrPlace(r) === selPlace);
+        if (selCause && selCause !== "ALL") records = records.filter(r => normalizeCdrReason(r) === selCause);
+      }
+
+      const filtered = records.filter(r => {
+        if (meta.mode === "hr") {
+          const mappedBlk = inferHrBlock(r.place, r.subCategory);
+          r._mappedBlock = mappedBlk;
+          const dorYear = Number(String(r.dor || "").split("-").pop()) || 0;
+          const isRetireSoon = r.status === "Active" && dorYear >= 2026 && dorYear <= 2029;
+
+          if (selDate && selDate !== "ALL" && r.cadre !== selDate) return false;
+          if (selBlk && selBlk !== "ALL" && mappedBlk !== selBlk) return false;
+          if (selCause && selCause !== "ALL" && r.subCategory !== selCause) return false;
+          if (selPlace === "Active" && r.status !== "Active") return false;
+          if (selPlace === "Resigned" && r.status !== "Resigned") return false;
+          if (selPlace === "SB_PENDING" && r.sbStatus === "Verified") return false;
+          if (selPlace === "RETIRE_SOON" && !isRetireSoon) return false;
+          if (selPlace === "ANOMALY" && !r.anomaly) return false;
+          if (searchQ && !Object.values(r).join(" ").toLowerCase().includes(searchQ)) return false;
+          return true;
+        }
+        let b = "";
+        if (meta.mode === "abha") b = normalizeAyodhyaBlock(r.b || r.block || "");
+        else if (meta.mode === "mo_exam") b = String(r.block || "District / Other").trim();
+        else {
+          const blockField = meta.mode === "ncd" ? "unit" : ("block" in r ? "block" : (Object.keys(r).find(k => /block/i.test(k)) || Object.keys(r)[0]));
+          const rawB = String(r[blockField] || "").trim();
+          b = meta.mode === "cdr" ? normalizeAyodhyaBlock(rawB) : rawB;
+        }
+        if (selBlk !== "ALL" && b.toLowerCase() !== selBlk.toLowerCase()) return false;
+        if (searchQ && !Object.values(r).join(" ").toLowerCase().includes(searchQ)) return false;
+        return true;
+      });
+      currentExportRows = filtered;
+
+      let ranked = [];
+      let valueMode = "pct";
+      let kpi1 = { label: "कुल रिकॉर्ड", val: filtered.length, sub: "" };
+      let kpi2 = { label: "जनपद औसत", val: "0%", sub: "" };
+      let kpi3LabelText = "सर्वश्रेष्ठ (Top)";
+      let kpi4LabelText = "सुधार की आवश्यकता (Lowest)";
+      let tableHtml = "";
+
+      if (meta.mode === "hr") {
+        valueMode = "hr_count";
+        kpi3LabelText = "सर्वाधिक कार्यरत पद (Largest Designation)";
+        kpi4LabelText = "न्यूनतम कार्यरत पद (Smallest Designation)";
+
+        const desigMap = new Map();
+        filtered.forEach(r => {
+          const d = r.designation || "Other";
+          if (!desigMap.has(d)) desigMap.set(d, { name: d, active: 0, resigned: 0 });
+          const g = desigMap.get(d);
+          if (r.status === "Active") g.active += 1; else g.resigned += 1;
+        });
+
+        ranked = Array.from(desigMap.values()).map(g => ({
+          name: g.name, val: g.active, subText: `Active: ${g.active} | Resigned: ${g.resigned}`
+        })).sort((a, b) => b.val - a.val);
+
+        const activeRows = filtered.filter(r => r.status === "Active");
+        const resignedRows = filtered.filter(r => r.status === "Resigned");
+        const sbVerified = activeRows.filter(r => r.sbStatus === "Verified").length;
+        const sbPending = activeRows.length - sbVerified;
+        const sbPct = activeRows.length ? ((sbVerified / activeRows.length) * 100).toFixed(1) : "0.0";
+        const femCnt = activeRows.filter(r => r.gender === "Female").length;
+        const maleCnt = activeRows.filter(r => r.gender === "Male").length;
+        const avgTenure = activeRows.length ? (activeRows.reduce((s, r) => s + (r.tenure || 0), 0) / activeRows.length).toFixed(1) : "0.0";
+        const anomalyCnt = filtered.filter(r => r.anomaly).length;
+        const retireSoonCnt = activeRows.filter(r => {
+          const yr = Number(String(r.dor || "").split("-").pop()) || 0;
+          return yr >= 2026 && yr <= 2029;
+        }).length;
+
+        kpi1 = { label: "कुल कार्यरत बल (Active Staff)", val: `${activeRows.length} / ${filtered.length}`, sub: `Resigned: ${resignedRows.length} | Avg Tenure: ${avgTenure} Yrs` };
+        kpi2 = { label: "Service Book Verified %", val: `${sbPct}% (${sbVerified})`, sub: `Not Prepared: ${sbPending} | eHRMS Alerts: ${anomalyCnt}` };
+
+        insightsEl.innerHTML = `
+          <p>• चयनित फ़िल्टर में कुल <b>${activeRows.length} Active</b> कर्मचारी कार्यरत हैं और <b>${resignedRows.length} इस्तीफ़े (Attrition)</b> दर्ज हैं।</p>
+          <p>• <b>${sbPending} कर्मचारियों (${(100 - Number(sbPct)).toFixed(1)}%)</b> की eHRMS Service Book अभी <b>Not Prepared</b> है, <b>${retireSoonCnt} स्टाफ</b> 2026–29 में सेवानिवृत्त होंगे, और <b>${anomalyCnt} रिकॉर्ड्स</b> में डेटा सुधार आवश्यक है।</p>
+        `;
+
+        const cadreAgg = {};
+        filtered.forEach(r => {
+          if (!cadreAgg[r.cadre]) cadreAgg[r.cadre] = { act: 0, res: 0 };
+          if (r.status === "Active") cadreAgg[r.cadre].act += 1; else cadreAgg[r.cadre].res += 1;
+        });
+        document.getElementById("hrCadreBox").innerHTML = Object.entries(cadreAgg)
+          .sort((a, b) => b[1].act - a[1].act)
+          .map(([c, st]) => {
+            const p = activeRows.length ? Math.round((st.act / activeRows.length) * 100) : 0;
+            return `<div onclick="document.getElementById('wsDateFilter').value='${c.replace(/'/g, "\'")}'; renderActiveProgram();" class="cursor-pointer p-2 rounded-xl border border-slate-100 hover:bg-purple-50/70">
+              <div class="flex justify-between font-bold mb-1">
+                <span class="text-slate-900">${c}</span>
+                <span class="text-purple-800">${st.act} Active (${p}%) • <span class="text-rose-600">Res: ${st.res}</span></span>
+              </div>
+              <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden"><div class="bg-purple-700 h-full rounded-full" style="width:${p}%"></div></div>
+            </div>`;
+          }).join("");
+
+        const tierAgg = {};
+        filtered.forEach(r => {
+          if (!tierAgg[r.subCategory]) tierAgg[r.subCategory] = { act: 0, res: 0 };
+          if (r.status === "Active") tierAgg[r.subCategory].act += 1; else tierAgg[r.subCategory].res += 1;
+        });
+        document.getElementById("hrFacilityTierBox").innerHTML = Object.entries(tierAgg)
+          .sort((a, b) => b[1].act - a[1].act)
+          .map(([sc, st]) => {
+            const p = activeRows.length ? Math.round((st.act / activeRows.length) * 100) : 0;
+            return `<div onclick="document.getElementById('wsCauseFilter').value='${sc.replace(/'/g, "\'")}'; renderActiveProgram();" class="cursor-pointer p-2 rounded-xl border border-slate-100 hover:bg-indigo-50/70">
+              <div class="flex justify-between font-bold mb-1">
+                <span class="text-slate-900">${sc}</span>
+                <span class="text-indigo-800">${st.act} Active • <span class="text-rose-600">Res: ${st.res}</span></span>
+              </div>
+              <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden"><div class="bg-indigo-600 h-full rounded-full" style="width:${p}%"></div></div>
+            </div>`;
+          }).join("");
+
+        document.getElementById("hrComplianceBox").innerHTML = `
+          <div onclick="document.getElementById('wsPlaceFilter').value='SB_PENDING'; renderActiveProgram();" class="cursor-pointer flex justify-between p-2 rounded-xl bg-amber-50/80 border border-amber-200 hover:bg-amber-100">
+            <span class="font-bold text-amber-950">📒 Service Book Not Prepared</span>
+            <span class="font-extrabold text-amber-800">${sbPending} (${activeRows.length ? ((sbPending / activeRows.length) * 100).toFixed(1) : 0}%)</span>
+          </div>
+          <div class="flex justify-between p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+            <span class="font-bold text-teal-950">👩‍⚕️ Female vs 👨‍⚕️ Male (Active)</span>
+            <span class="font-extrabold text-teal-800">${femCnt} F (${activeRows.length ? ((femCnt / activeRows.length) * 100).toFixed(0) : 0}%) / ${maleCnt} M</span>
+          </div>
+          <div onclick="document.getElementById('wsPlaceFilter').value='RETIRE_SOON'; renderActiveProgram();" class="cursor-pointer flex justify-between p-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100">
+            <span class="font-bold text-indigo-950">⏳ Retiring in 2026–2029</span>
+            <span class="font-extrabold text-indigo-700">${retireSoonCnt} Staff →</span>
+          </div>
+          <div onclick="document.getElementById('wsPlaceFilter').value='ANOMALY'; renderActiveProgram();" class="cursor-pointer flex justify-between p-2 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100">
+            <span class="font-bold text-rose-950">🚨 eHRMS Date / Age Anomalies</span>
+            <span class="font-extrabold text-rose-700">${anomalyCnt} Records →</span>
+          </div>
+        `;
+
+        const blkMap = {};
+        activeRows.forEach(r => { blkMap[r._mappedBlock] = (blkMap[r._mappedBlock] || 0) + 1; });
+        const blkSorted = Object.entries(blkMap).sort((a, b) => b[1] - a[1]);
+
+        if (hrBlockChartInstance) hrBlockChartInstance.destroy();
+        hrBlockChartInstance = new Chart(document.getElementById("hrBlockChart").getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: blkSorted.map(x => x[0]),
+            datasets: [{ data: blkSorted.map(x => x[1]), backgroundColor: "#4f46e5", borderRadius: 5, maxBarThickness: 32 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, datalabels: { anchor: "end", align: "top", color: "#0f172a", font: { size: 10, weight: "bold" } } },
+            scales: { x: { grid: { display: false }, ticks: { font: { size: 9, weight: "bold" } } }, y: { beginAtZero: true, suggestedMax: Math.max(...blkSorted.map(x => x[1]), 10) * 1.18 } }
+          },
+          plugins: [ChartDataLabels]
+        });
+
+        const progMap = {};
+        activeRows.forEach(r => { const p = (r.program || "Unassigned").split("-")[0].trim(); progMap[p] = (progMap[p] || 0) + 1; });
+        const progTop = Object.entries(progMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+        if (hrDonutChartInstance) hrDonutChartInstance.destroy();
+        hrDonutChartInstance = new Chart(document.getElementById("hrProgramDonut").getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: progTop.map(x => x[0]),
+            datasets: [{ data: progTop.map(x => x[1]), backgroundColor: ["#0d9488", "#6366f1", "#f59e0b", "#ec4899", "#8b5cf6", "#64748b"] }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10, weight: "bold" } } }, datalabels: { color: "#fff", font: { size: 10, weight: "bold" } } }
+          },
+          plugins: [ChartDataLabels]
+        });
+
+        tableHtml = `
+          <table class="w-full text-xs text-left border-collapse min-w-[1040px]">
+            <thead class="bg-slate-900 text-white sticky top-0">
+              <tr>
+                <th class="p-3">#</th><th class="p-3">Mapped Block</th><th class="p-3">Place of Posting</th><th class="p-3">Tier</th>
+                <th class="p-3">Cadre</th><th class="p-3">Designation</th><th class="p-3">Employee Name</th>
+                <th class="p-3">eHRMS</th><th class="p-3">Gender / Age</th><th class="p-3">DOJ (Tenure)</th>
+                <th class="p-3">Program</th><th class="p-3">Service Book</th><th class="p-3 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${filtered.slice(0, 600).map((r, i) => {
+                const stBadge = r.status === "Active" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
+                const sbBadge = r.sbStatus === "Verified" ? "text-emerald-700 font-bold" : "text-amber-700 font-semibold";
+                return `<tr class="hover:bg-slate-50 ${r.status !== 'Active' ? 'bg-rose-50/30' : ''}">
+                  <td class="p-3 text-slate-400">${i + 1}</td>
+                  <td class="p-3 font-bold text-indigo-800">${r._mappedBlock}</td>
+                  <td class="p-3 font-semibold text-slate-800">${r.place}</td>
+                  <td class="p-3 text-slate-600">${r.subCategory}</td>
+                  <td class="p-3 font-semibold text-purple-900">${r.cadre}</td>
+                  <td class="p-3 font-bold text-slate-900">${r.designation}</td>
+                  <td class="p-3 font-extrabold text-slate-900">
+                    ${r.empName}
+                    ${r.anomaly ? `<div class="text-[10px] text-rose-600 font-bold">⚠️ ${r.anomaly}</div>` : ''}
+                  </td>
+                  <td class="p-3 font-mono text-slate-600">${r.ehrms}</td>
+                  <td class="p-3">${r.gender} (${r.age || '-'}y)</td>
+                  <td class="p-3 whitespace-nowrap">${r.doj} <span class="text-slate-400">(${r.tenure}y)</span></td>
+                  <td class="p-3 text-[11px] text-slate-600">${r.program}</td>
+                  <td class="p-3 ${sbBadge}">${r.sbStatus}</td>
+                  <td class="p-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${stBadge}">${r.status}</span></td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+
+      } else if (meta.mode === "mo_exam") {
+        valueMode = "count_exam";
+        const normMo = filtered.map((r, idx) => {
+          const examined = Number(r.examined ?? r.examinedMembers ?? 0) || 0;
+          const underTreatment = Number(r.underTreatment ?? 0) || 0;
+          const referred = Number(r.referred ?? r.referredToHigher ?? 0) || 0;
+          const statusType = String(r.type || (examined > 0 ? "MO Examined" : "MO Not Examined")).trim();
+          return {
+            sn: r.sn || (idx + 1), month: String(r.month || "Nov-26").trim(), type: statusType,
+            block: String(r.block || "District / Other").trim(), facility: String(r.facility || "-").trim(),
+            moName: String(r.moName || "-").trim(), userName: String(r.userName || "-").trim(),
+            contact: String(r.contact || "-").trim(), examined, underTreatment, referred,
+            lastLoggedIn: String(r.lastLoggedIn || "-").trim()
+          };
+        });
+
+        currentExportRows = normMo;
+        if (selBlk === "ALL") {
+          const grp = new Map();
+          normMo.forEach(r => {
+            const b = r.block;
+            if (!grp.has(b)) grp.set(b, { name: b, mos: 0, activeMos: 0, exam: 0, tx: 0, ref: 0 });
+            const g = grp.get(b);
+            g.mos += 1; if (r.type === "MO Examined" || r.examined > 0) g.activeMos += 1;
+            g.exam += r.examined; g.tx += r.underTreatment; g.ref += r.referred;
+          });
+          ranked = Array.from(grp.values()).map(g => {
+            const txPct = g.exam > 0 ? ((g.tx / g.exam) * 100).toFixed(1) : "0.0";
+            return { name: g.name, val: g.exam, subText: `MO Active: ${g.activeMos}/${g.mos} | Under Treatment: ${g.tx.toLocaleString("en-IN")} (${txPct}%)` };
+          }).sort((a, b) => b.val - a.val || a.name.localeCompare(b.name));
+        } else {
+          ranked = normMo.map(r => {
+            const txPct = r.examined > 0 ? ((r.underTreatment / r.examined) * 100).toFixed(1) : "0.0";
+            return { name: `${r.moName} (${r.facility})`, val: r.examined, subText: `Under Treatment: ${r.underTreatment.toLocaleString("en-IN")} (${txPct}%) | Login: ${r.lastLoggedIn}` };
+          }).sort((a, b) => b.val - a.val);
+        }
+
+        const totMOs = normMo.length;
+        const activeMOs = normMo.filter(r => r.type === "MO Examined" || r.examined > 0).length;
+        const zeroMOs = totMOs - activeMOs;
+        const activePct = totMOs > 0 ? ((activeMOs / totMOs) * 100).toFixed(1) : "0.0";
+        const sumExam = normMo.reduce((s, r) => s + r.examined, 0);
+        const sumTx = normMo.reduce((s, r) => s + r.underTreatment, 0);
+        const sumRef = normMo.reduce((s, r) => s + r.referred, 0);
+        const txPct = sumExam > 0 ? ((sumTx / sumExam) * 100).toFixed(1) : "0.0";
+
+        kpi1 = { label: `कुल MO (${selDate === "ALL" ? "All Months" : selDate})`, val: `${totMOs} MOs (${activeMOs} Examined)`, sub: `Active: ${activePct}% | Not Examined: ${zeroMOs}` };
+        kpi2 = { label: "कुल Members Examined", val: `${sumExam.toLocaleString("en-IN")}`, sub: `Under Treatment: ${sumTx.toLocaleString("en-IN")} (${txPct}%) | Referred: ${sumRef}` };
+
+        insightsEl.innerHTML = `
+          <p>• कुल <b>${totMOs} MOs</b> में से <b>${activeMOs} (${activePct}%)</b> ने NCD परीक्षण किया है, जबकि <b>${zeroMOs} MOs</b> का स्कोर शून्य है।</p>
+          <p>• कुल <b>${sumExam.toLocaleString("en-IN")}</b> परीक्षित सदस्यों में से <b>${sumTx.toLocaleString("en-IN")} (${txPct}%)</b> का उपचार (Under Treatment) प्रारंभ किया जा चुका है।</p>
+        `;
+
+        const sortedRows = [...normMo].sort((a, b) => b.examined - a.examined || b.underTreatment - a.underTreatment);
+        tableHtml = `
+          <table class="w-full text-xs text-left border-collapse min-w-[820px]">
+            <thead class="bg-slate-900 text-white sticky top-0">
+              <tr><th class="p-3">S.N.</th><th class="p-3">Month</th><th class="p-3">Block</th><th class="p-3">Facility</th><th class="p-3">MO Name</th><th class="p-3">User / Contact</th><th class="p-3 text-right">Examined</th><th class="p-3 text-right">Under Treatment</th><th class="p-3 text-right">Referred</th><th class="p-3">Last Login</th><th class="p-3 text-center">Status</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${sortedRows.map((r, i) => {
+                const isActive = r.type === "MO Examined" || r.examined > 0;
+                const badge = isActive ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">MO Examined</span>` : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 whitespace-nowrap">MO Not Examined</span>`;
+                return `<tr class="hover:bg-slate-50 ${!isActive ? 'bg-rose-50/25' : ''}">
+                  <td class="p-3 text-slate-400 font-semibold">${i + 1}</td><td class="p-3 font-bold text-indigo-700">${r.month}</td>
+                  <td class="p-3 font-bold text-slate-700">${r.block}</td><td class="p-3">${r.facility}</td>
+                  <td class="p-3 font-extrabold text-slate-900">${r.moName}</td>
+                  <td class="p-3"><div>${r.userName}</div><div class="text-[10px] text-slate-500">${r.contact}</div></td>
+                  <td class="p-3 text-right font-extrabold ${r.examined > 0 ? 'text-indigo-700' : 'text-rose-600'}">${r.examined.toLocaleString("en-IN")}</td>
+                  <td class="p-3 text-right font-bold text-teal-700">${r.underTreatment.toLocaleString("en-IN")}</td>
+                  <td class="p-3 text-right text-amber-700">${r.referred}</td><td class="p-3 text-slate-500">${r.lastLoggedIn}</td>
+                  <td class="p-3 text-center">${badge}</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>`;
+
+      } else if (meta.mode === "abha") {
+        const normList = filtered.map(normalizeAbhaRow);
+        currentExportRows = normList;
+        const grp = new Map();
+        normList.forEach(r => {
+          const key = selBlk === "ALL" ? (r.block || "Other") : (r.location || "Other");
+          if (!grp.has(key)) grp.set(key, { name: key, members: 0, totalAbha: 0 });
+          const g = grp.get(key); g.members += r.members; g.totalAbha += r.totalAbha;
+        });
+        ranked = Array.from(grp.values()).filter(g => g.members > 0).map(g => ({ name: g.name, val: Number(((g.totalAbha / g.members) * 100).toFixed(1)), subText: `ABHA: ${g.totalAbha.toLocaleString("en-IN")} / ${g.members.toLocaleString("en-IN")}` })).sort((a, b) => b.val - a.val);
+        const totMembers = normList.reduce((s, r) => s + r.members, 0);
+        const totAbha = normList.reduce((s, r) => s + r.totalAbha, 0);
+        const pct = totMembers > 0 ? ((totAbha / totMembers) * 100).toFixed(2) : "0.00";
+        kpi1 = { label: "कुल सदस्य (Total Members)", val: totMembers.toLocaleString("en-IN"), sub: `${normList.length} लोकेशन` };
+        kpi2 = { label: "ABHA उपलब्धि %", val: `${pct}%`, sub: `निर्मित ABHA: ${totAbha.toLocaleString("en-IN")}` };
+        insightsEl.innerHTML = `<p>• कुल <b>${totMembers.toLocaleString("en-IN")}</b> सदस्यों के सापेक्ष <b>${totAbha.toLocaleString("en-IN")} (${pct}%)</b> ABHA ID निर्मित हैं; शेष अंतराल <b>${Math.max(0, totMembers - totAbha).toLocaleString("en-IN")}</b> है।</p>`;
+        tableHtml = `<table class="w-full text-xs text-left border-collapse min-w-[820px]"><thead class="bg-slate-900 text-white sticky top-0"><tr><th class="p-3">#</th><th class="p-3">Block</th><th class="p-3">Location</th><th class="p-3 text-right">Members</th><th class="p-3 text-right">Offline</th><th class="p-3 text-right">Online</th><th class="p-3 text-right">Total ABHA</th><th class="p-3 text-right">%</th></tr></thead><tbody class="divide-y divide-slate-100">${normList.map((r, i) => `<tr><td class="p-3">${i + 1}</td><td class="p-3 font-bold">${r.block}</td><td class="p-3">${r.location}</td><td class="p-3 text-right">${r.members.toLocaleString("en-IN")}</td><td class="p-3 text-right">${r.offline.toLocaleString("en-IN")}</td><td class="p-3 text-right">${r.online.toLocaleString("en-IN")}</td><td class="p-3 text-right font-bold">${r.totalAbha.toLocaleString("en-IN")}</td><td class="p-3 text-right font-extrabold">${r.members > 0 ? ((r.totalAbha / r.members) * 100).toFixed(2) : 0}%</td></tr>`).join("")}</tbody></table>`;
+
+      } else if (meta.mode === "jsy") {
+        const grp = new Map();
+        filtered.forEach(r => {
+          const key = selBlk === "ALL" ? r.block : r.facility;
+          if (!grp.has(key)) grp.set(key, { name: key, del: 0, pay: 0 });
+          const g = grp.get(key); g.del += Number(r.del) || 0; g.pay += Number(r.pay) || 0;
+        });
+        ranked = Array.from(grp.values()).map(g => ({ name: g.name, val: g.del > 0 ? Number(((g.pay / g.del) * 100).toFixed(1)) : 0, subText: `प्रसव: ${g.del} | भुगतान: ${g.pay}` })).sort((a, b) => b.val - a.val);
+        const totDel = filtered.reduce((s, r) => s + (Number(r.del) || 0), 0);
+        const totPay = filtered.reduce((s, r) => s + (Number(r.pay) || 0), 0);
+        const pct = totDel > 0 ? ((totPay / totDel) * 100).toFixed(1) : "0.0";
+        kpi1 = { label: "कुल प्रसव (Deliveries)", val: totDel.toLocaleString("en-IN"), sub: "Institutional" };
+        kpi2 = { label: "JSY भुगतान प्रतिशत", val: `${pct}%`, sub: `भुगतान: ${totPay.toLocaleString("en-IN")}` };
+        insightsEl.innerHTML = `<p>• कुल <b>${totDel.toLocaleString("en-IN")}</b> संस्थागत प्रसव के सापेक्ष <b>${totPay.toLocaleString("en-IN")} (${pct}%)</b> लाभार्थियों को JSY भुगतान पूर्ण हो चुका है।</p>`;
+        tableHtml = `<table class="w-full text-xs text-left border-collapse min-w-[680px]"><thead class="bg-slate-900 text-white sticky top-0"><tr><th class="p-3">#</th><th class="p-3">Block</th><th class="p-3">Facility</th><th class="p-3 text-right">Del</th><th class="p-3 text-right">Pay</th><th class="p-3 text-right">%</th></tr></thead><tbody class="divide-y divide-slate-100">${filtered.map((r, i) => `<tr><td class="p-3">${i + 1}</td><td class="p-3 font-bold">${r.block}</td><td class="p-3">${r.facility}</td><td class="p-3 text-right">${r.del}</td><td class="p-3 text-right">${r.pay}</td><td class="p-3 text-right font-bold">${r.del > 0 ? ((r.pay / r.del) * 100).toFixed(1) : 0}%</td></tr>`).join("")}</tbody></table>`;
+
+      } else if (meta.mode === "mdsr" || meta.mode === "cdr") {
+        valueMode = "deaths";
+        const grp = new Map();
+        filtered.forEach(r => {
+          const b = normalizeAyodhyaBlock(r.block) || "Other";
+          if (!grp.has(b)) grp.set(b, { name: b, total: 0 });
+          grp.get(b).total += 1;
+        });
+        ranked = Array.from(grp.values()).map(g => ({ name: g.name, val: g.total, subText: `Total: ${g.total}` })).sort((a, b) => b.val - a.val);
+        kpi1 = { label: "कुल मृत्यु रिपोर्ट", val: `${filtered.length}`, sub: "District Total" };
+        kpi2 = { label: "प्रभावित ब्लॉक", val: `${ranked.length} Blocks`, sub: "Review Active" };
+        insightsEl.innerHTML = `<p>• कुल <b>${filtered.length}</b> मामले दर्ज हैं; सर्वाधिक मामले <b>${ranked[0]?.name || "-"}</b> में रिपोर्ट हुए हैं।</p>`;
+        tableHtml = `<table class="w-full text-xs text-left border-collapse min-w-[680px]"><thead class="bg-slate-900 text-white sticky top-0"><tr><th class="p-3">#</th><th class="p-3">Block</th><th class="p-3">Name</th><th class="p-3">Place</th><th class="p-3">Cause / Reason</th></tr></thead><tbody class="divide-y divide-slate-100">${filtered.map((r, i) => `<tr><td class="p-3">${i + 1}</td><td class="p-3 font-bold">${normalizeAyodhyaBlock(r.block)}</td><td class="p-3">${r.name || r.childName || "-"}</td><td class="p-3">${r.place || "-"}</td><td class="p-3 font-bold text-rose-800">${r.cause || r.reason || "-"}</td></tr>`).join("")}</tbody></table>`;
+
+      } else if (meta.mode === "asha" || meta.mode === "ncd" || meta.mode === "qa") {
+        if (meta.mode === "asha") {
+          valueMode = "currency";
+          const grp = new Map();
+          filtered.forEach(w => {
+            const k = selBlk === "ALL" ? w.block : w.sc;
+            if (!grp.has(k)) grp.set(k, { name: k, sum: 0, cnt: 0 });
+            grp.get(k).sum += w.total; grp.get(k).cnt += 1;
+          });
+          ranked = Array.from(grp.values()).map(g => ({ name: g.name, val: Math.round(g.sum / g.cnt), subText: `Total: ₹${Math.round(g.sum).toLocaleString("en-IN")}` })).sort((a, b) => b.val - a.val);
+          const totRs = filtered.reduce((s, w) => s + w.total, 0);
+          kpi1 = { label: "कुल आशा", val: filtered.length.toLocaleString("en-IN"), sub: "Active" };
+          kpi2 = { label: "कुल भुगतान", val: `₹${Math.round(totRs).toLocaleString("en-IN")}`, sub: "Incentives" };
+          insightsEl.innerHTML = `<p>• कुल <b>${filtered.length.toLocaleString("en-IN")}</b> आशा कार्यकर्ताओं को <b>₹${Math.round(totRs).toLocaleString("en-IN")}</b> प्रोत्साहन राशि वितरित।</p>`;
+          tableHtml = `<table class="w-full text-xs text-left border-collapse"><thead class="bg-slate-900 text-white sticky top-0"><tr><th class="p-3">#</th><th class="p-3">ID</th><th class="p-3">Name</th><th class="p-3">Block</th><th class="p-3 text-right">Amount</th></tr></thead><tbody class="divide-y divide-slate-100">${filtered.slice(0, 300).map((w, i) => `<tr><td class="p-3">${i + 1}</td><td class="p-3">${w.id}</td><td class="p-3 font-bold">${w.name}</td><td class="p-3">${w.block}</td><td class="p-3 text-right font-bold text-teal-700">₹${Math.round(w.total).toLocaleString("en-IN")}</td></tr>`).join("")}</tbody></table>`;
+        } else if (meta.mode === "ncd") {
+          ranked = filtered.map(u => ({ name: u.unit, val: Number(u.score) || 0, subText: `HTN: ${u.htnPct}% | DM: ${u.dmPct}%` })).sort((a, b) => b.val - a.val);
+          kpi1 = { label: "कुल इकाइयां", val: filtered.length, sub: "NCD" };
+          kpi2 = { label: "Composite Score", val: `${portalData.ncd_screening?.district?.score || 0}%`, sub: "District Score" };
+          insightsEl.innerHTML = `<p>• जनपद का समग्र NCD Composite Score <b>${portalData.ncd_screening?.district?.score || 0}%</b> है।</p>`;
+          tableHtml = `<table class="w-full text-xs text-left border-collapse"><thead class="bg-slate-900 text-white sticky top-0"><tr><th class="p-3">Rank</th><th class="p-3">Unit</th><th class="p-3 text-right">HTN %</th><th class="p-3 text-right">DM %</th><th class="p-3 text-right">Score</th></tr></thead><tbody class="divide-y divide-slate-100">${filtered.map(u => `<tr><td class="p-3">${u.rank}</td><td class="p-3 font-bold">${u.unit}</td><td class="p-3 text-right">${u.htnPct}%</td><td class="p-3 text-right">${u.dmPct}%</td><td class="p-3 text-right font-extrabold text-rose-700">${u.score}%</td></tr>`).join("")}</tbody></table>`;
+        } else {
+          const grp = new Map();
+          filtered.forEach(r => { const b = r.block || "Other"; if (!grp.has(b)) grp.set(b, { name: b, t: 0, c: 0 }); grp.get(b).t += 1; if (r.status === "Quality Certified") grp.get(b).c += 1; });
+          ranked = Array.from(grp.values()).map(g => ({ name: g.name, val: g.t > 0 ? Number(((g.c / g.t) * 100).toFixed(1)) : 0, subText: `Certified: ${g.c}/${g.t}` })).sort((a, b) => b.val - a.val);
+          const certAll = filtered.filter(r => r.status === "Quality Certified").length;
+          kpi1 = { label: "कुल मूल्यांकित इकाइयां", val: filtered.length, sub: "NQAS" };
+          kpi2 = { label: "Quality Certified", val: `${certAll} (${filtered.length ? ((certAll / filtered.length) * 100).toFixed(1) : 0}%)`, sub: "Certified" };
+          insightsEl.innerHTML = `<p>• कुल <b>${filtered.length}</b> इकाइयों में से <b>${certAll}</b> पूर्णतः Quality Certified हैं।</p>`;
+          tableHtml = `<table class="w-full text-xs text-left border-collapse"><thead class="bg-slate-900 text-white sticky top-0"><tr><th class="p-3">#</th><th class="p-3">Block</th><th class="p-3">Facility</th><th class="p-3">Status</th></tr></thead><tbody class="divide-y divide-slate-100">${filtered.map((r, i) => `<tr><td class="p-3">${i + 1}</td><td class="p-3 font-bold">${r.block}</td><td class="p-3">${r.facility}</td><td class="p-3 font-bold">${r.status}</td></tr>`).join("")}</tbody></table>`;
+        }
+      } else {
+        const keys = Object.keys(filtered[0]);
+        const blkK = keys.find(k => /block/i.test(k)) || keys[0];
+        const numK = keys.find(k => /%|pct|percent|ach|rate|score|total|count/i.test(k)) || keys[keys.length - 1];
+        const grp = new Map();
+        filtered.forEach(r => { const n = String(r[blkK] || "Other").trim(); const v = parseFloat(String(r[numK] ?? 0).replace(/[^0-9.-]/g, "")) || 0; if (!grp.has(n)) grp.set(n, { name: n, s: 0, c: 0 }); grp.get(n).s += v; grp.get(n).c += 1; });
+        ranked = Array.from(grp.values()).map(g => ({ name: g.name, val: Number((g.s / g.c).toFixed(1)), subText: `Units: ${g.c}` })).sort((a, b) => b.val - a.val);
+        kpi1 = { label: "कुल रिकॉर्ड", val: filtered.length, sub: `${ranked.length} Units` };
+        kpi2 = { label: `औसत (${numK})`, val: ranked.length ? (ranked.reduce((s, x) => s + x.val, 0) / ranked.length).toFixed(1) : "0.0", sub: "Average" };
+        insightsEl.innerHTML = `<p>• कुल <b>${filtered.length}</b> रिकॉर्ड्स का विश्लेषण प्रदर्शित है।</p>`;
+        tableHtml = `<table class="w-full text-xs text-left border-collapse"><thead class="bg-slate-900 text-white sticky top-0"><tr><th class="p-3">#</th>${keys.map(k => `<th class="p-3">${k}</th>`).join("")}</tr></thead><tbody class="divide-y divide-slate-100">${filtered.map((r, i) => `<tr><td class="p-3">${i + 1}</td>${keys.map(k => `<td class="p-3">${r[k] ?? "-"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      }
+
+      const fmtVal = (v) => {
+        if (valueMode === "currency") return `₹${Number(v).toLocaleString("en-IN")}`;
+        if (valueMode === "deaths") return `${v} ${Number(v) === 1 ? "Death" : "Deaths"}`;
+        if (valueMode === "count_exam") return `${Number(v).toLocaleString("en-IN")} Examined`;
+        if (valueMode === "hr_count") return `${Number(v).toLocaleString("en-IN")} Active`;
+        return `${v}%`;
+      };
+
+      document.getElementById("kpi1Label").textContent = kpi1.label;
+      document.getElementById("kpi1Val").textContent = kpi1.val;
+      document.getElementById("kpi1Sub").textContent = kpi1.sub;
+
+      document.getElementById("kpi2Label").textContent = kpi2.label;
+      document.getElementById("kpi2Val").textContent = kpi2.val;
+      document.getElementById("kpi2Sub").textContent = kpi2.sub;
+
+      document.getElementById("kpi3Label").textContent = kpi3LabelText;
+      document.getElementById("kpi3Val").textContent = ranked[0] ? ranked[0].name : "—";
+      document.getElementById("kpi3Sub").textContent = ranked[0] ? `${fmtVal(ranked[0].val)} (${ranked[0].subText})` : "—";
+
+      const last = ranked[ranked.length - 1];
+      document.getElementById("kpi4Label").textContent = kpi4LabelText;
+      document.getElementById("kpi4Val").textContent = last ? last.name : "—";
+      document.getElementById("kpi4Sub").textContent = last ? `${fmtVal(last.val)} (${last.subText})` : "—";
+
+      const entityLabel = meta.mode === "hr" ? "Designations" : (selBlk === "ALL" ? "Blocks" : "Units");
+      const halfCount = Math.min(5, Math.floor(ranked.length / 2));
+      const topList = ranked.length === 1 ? ranked : ranked.slice(0, halfCount);
+      const poorList = ranked.length <= 1 ? [] : ranked.slice(ranked.length - halfCount).reverse();
+
+      document.getElementById("wsTop5Title").textContent = `🏆 Top ${topList.length} ${entityLabel}`;
+      document.getElementById("wsPoor5Title").textContent = `⚠️ Bottom ${poorList.length} ${entityLabel}`;
+
+      const renderBox = (list, isFirstBox) => {
+        if (!list.length) return `<p class="p-4 text-xs text-slate-400">तुलना के लिए पर्याप्त इकाइयां नहीं हैं।</p>`;
+        return list.map((item, idx) => {
+          const badgeColors = isFirstBox ? "bg-emerald-700 text-white" : "bg-rose-700 text-white";
+          const pillColors = isFirstBox ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-rose-50 text-rose-800 border border-rose-200";
+          return `
+            <div class="flex items-center justify-between px-2.5 sm:px-3 py-2.5 hover:bg-slate-50 rounded-xl text-xs gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-6 h-6 flex-shrink-0 rounded-full flex items-center justify-center text-[11px] font-extrabold ${badgeColors}">${idx + 1}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 truncate">${item.name}</div>
+                  <div class="text-[10px] text-slate-500 truncate">${item.subText}</div>
+                </div>
+              </div>
+              <span class="px-2.5 sm:px-3 py-1 rounded-full font-extrabold text-[11px] sm:text-xs whitespace-nowrap shrink-0 ${pillColors}">${fmtVal(item.val)}</span>
+            </div>
+          `;
+        }).join("");
+      };
+
+      document.getElementById("wsTop5List").innerHTML = renderBox(topList, true);
+      document.getElementById("wsPoor5List").innerHTML = renderBox(poorList, false);
+
+      const ctx = document.getElementById("wsBarChart").getContext("2d");
+      if (wsChart) wsChart.destroy();
+      const box = document.getElementById("wsChartBox");
+      box.style.width = ranked.length > 10 ? `${ranked.length * 54}px` : "100%";
+
+      wsChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ranked.map(r => r.name),
+          datasets: [{
+            data: ranked.map(r => r.val),
+            backgroundColor: ranked.map(r => {
+              if (valueMode === "hr_count") return "#6b21a8";
+              if (valueMode === "currency") return "#0d9488";
+              if (valueMode === "deaths") return getDeathCountColor(r.val);
+              if (valueMode === "count_exam") return r.val >= 200 ? "#059669" : (r.val >= 50 ? "#d97706" : "#e11d48");
+              return getThresholdColor(r.val);
+            }),
+            borderRadius: 6,
+            maxBarThickness: 38
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              anchor: "end", align: "top", color: "#0f172a", font: { weight: "bold", size: 10 },
+              formatter: v => (valueMode === "currency" ? `₹${Number(v).toLocaleString("en-IN")}` : (valueMode === "pct" ? `${v}%` : `${Number(v).toLocaleString("en-IN")}`))
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 10, weight: "bold" } } },
+            y: { beginAtZero: true, grid: { color: "#f1f5f9" }, suggestedMax: Math.max(...ranked.map(r => r.val), 5) * 1.18 }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+
+      document.getElementById("wsRowCount").textContent = `${filtered.length} Rows`;
+      document.getElementById("wsTableContainer").innerHTML = tableHtml;
+    };
+
+    window.exportActiveExcel = function() {
+      if (!currentExportRows.length) return alert("डाउनलोड करने के लिए डेटा उपलब्ध नहीं है।");
+      const ws = XLSX.utils.json_to_sheet(currentExportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, activeProg.toUpperCase());
+      XLSX.writeFile(wb, `NHM_Ayodhya_${activeProg.toUpperCase()}.xlsx`);
+    };
+
+    window.exportHrCorrectionExcel = function() {
+      const hrRows = portalData.hr_analytics?.rows || [];
+      const anomalyRows = hrRows.filter(r => r.anomaly).map((r, i) => ({
+        "S.N.": i + 1, "eHRMS Code": r.ehrms, "Employee Name": r.empName,
+        "Designation": r.designation, "Place of Posting": r.place, "DOB": r.dob,
+        "Date of Joining": r.doj, "Service Tenure (Yrs)": r.tenure, "Date of Retirement": r.dor,
+        "Status": r.status, "Detected eHRMS Error": r.anomaly
+      }));
+      if (!anomalyRows.length) return alert("कोई eHRMS डेटा विसंगति नहीं मिली।");
+      const ws = XLSX.utils.json_to_sheet(anomalyRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "eHRMS_Correction_List");
+      XLSX.writeFile(wb, `NHM_Ayodhya_eHRMS_Correction_List.xlsx`);
+    };
+
+    window.downloadOnePagerPng = async function() {
+      const target = document.getElementById("captureSlideZone");
+      if (!target || typeof html2canvas === "undefined") return alert("स्लाइड जनरेटर उपलब्ध नहीं है।");
+      const btn = document.getElementById("btnOnePagerSlide");
+      btn.disabled = true;
+      btn.textContent = "⏳ स्लाइड बन रही है...";
+      try {
+        const canvas = await html2canvas(target, { scale: 2, backgroundColor: "#f1f5f9", useCORS: true });
+        const link = document.createElement("a");
+        link.download = `NHM_Ayodhya_${activeProg.toUpperCase()}_OnePager.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📸 One-Pager Slide";
+      }
+    };
+
+    if (savedOfficer) unlockPortal(savedOfficer);
+  </script>
+</body>
+</html>

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSY भुगतान एवं सत्यापन डैशबोर्ड — NHM अयोध्या</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans antialiased pb-10">
+
+  <!-- Sticky Mobile-Friendly Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center gap-2.5">
+        <a href="portal.html" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold border border-slate-700">
+          ← पोर्टल
+        </a>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold leading-tight">JSY भुगतान एवं सत्यापन डैशबोर्ड</h1>
+            <span id="headerDateBadge" class="text-[11px] bg-amber-400 text-slate-950 font-extrabold px-2.5 py-0.5 rounded-full">
+              📅 दिनांक: लोड हो रहा है...
+            </span>
+          </div>
+          <p id="officerMeta" class="text-[11px] text-slate-300 mt-0.5">लोड हो रहा है...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="waShareBtn" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-sm">
+          📲 WhatsApp
+        </button>
+        <button id="exportJsyBtn" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg shadow-sm">
+          📥 Excel
+        </button>
+        <button id="logoutBtn" class="px-2.5 py-1.5 bg-slate-800 hover:bg-red-800 text-xs font-semibold rounded-lg border border-slate-700">
+          लॉगआउट
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5">
+
+    <!-- Prominent Active Report Date & Sync Status Strip -->
+    <section class="bg-indigo-950 text-white px-4 py-3 rounded-2xl shadow-sm flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+        <span class="bg-indigo-700 px-2.5 py-1 rounded-lg">📅 सक्रिय रिपोर्ट दिनांक: <span id="bannerDateText" class="text-amber-300">-</span></span>
+        <span id="bannerFileText" class="text-[11px] text-indigo-200 hidden sm:inline"></span>
+      </div>
+      <div id="bannerDeltaText" class="text-xs font-semibold text-emerald-300"></div>
+    </section>
+
+    <!-- Filter Bar -->
+    <section class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div>
+        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">रिपोर्ट दिनांक चुनें (File Date)</label>
+        <select id="dateFilter" class="w-full border-2 border-indigo-200 rounded-xl px-3 py-2 text-xs font-bold bg-indigo-50/40 text-indigo-950 focus:border-indigo-600 focus:outline-none"></select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">विकास खंड / जिला चिकित्सालय</label>
+        <select id="blockFilter" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white focus:border-indigo-600 focus:outline-none">
+          <option value="ALL">सभी ब्लॉक एवं जिला चिकित्सालय</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">लंबित चरण (Bottleneck Filter)</label>
+        <select id="bottleneckFilter" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold bg-white focus:border-indigo-600 focus:outline-none">
+          <option value="ALL">सभी स्वास्थ्य केंद्र (All Facilities)</option>
+          <option value="JSY_PENDING">1. JSY Verification लंबित</option>
+          <option value="REG_PENDING">2. Beneficiary Registration लंबित</option>
+          <option value="MOIC_PENDING">3. MOIC Approval लंबित</option>
+          <option value="PAY_PENDING">4. Proposal / Payment लंबित</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- 7-Stage Pipeline KPI Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 sm:gap-3">
+      <div class="bg-white p-3.5 rounded-2xl border-l-4 border-slate-800 shadow-sm">
+        <span class="text-[10px] font-bold text-slate-500 uppercase block">1. कुल प्रसव</span>
+        <span id="kDel" class="text-2xl font-extrabold text-slate-900 mt-1 block">0</span>
+        <span class="text-[11px] font-semibold text-slate-500">100% बेसलाइन</span>
+      </div>
+      <div class="bg-white p-3.5 rounded-2xl border-l-4 border-sky-600 shadow-sm">
+        <span class="text-[10px] font-bold text-sky-700 uppercase block">2. PIN Verified</span>
+        <span id="kPin" class="text-2xl font-extrabold text-sky-900 mt-1 block">0</span>
+        <span id="pPin" class="text-[11px] font-bold text-sky-700">0%</span>
+      </div>
+      <div class="bg-white p-3.5 rounded-2xl border-l-4 border-teal-600 shadow-sm">
+        <span class="text-[10px] font-bold text-teal-700 uppercase block">3. JSY Verified</span>
+        <span id="kJsy" class="text-2xl font-extrabold text-teal-900 mt-1 block">0</span>
+        <span id="pJsy" class="text-[11px] font-bold text-teal-700">0%</span>
+      </div>
+      <div class="bg-white p-3.5 rounded-2xl border-l-4 border-indigo-600 shadow-sm">
+        <span class="text-[10px] font-bold text-indigo-700 uppercase block">4. Registered</span>
+        <span id="kReg" class="text-2xl font-extrabold text-indigo-900 mt-1 block">0</span>
+        <span id="pReg" class="text-[11px] font-bold text-indigo-700">0%</span>
+      </div>
+      <div class="bg-white p-3.5 rounded-2xl border-l-4 border-purple-600 shadow-sm">
+        <span class="text-[10px] font-bold text-purple-700 uppercase block">5. MOIC Approval</span>
+        <span id="kMoic" class="text-2xl font-extrabold text-purple-900 mt-1 block">0</span>
+        <span id="pMoic" class="text-[11px] font-bold text-purple-700">0%</span>
+      </div>
+      <div class="bg-white p-3.5 rounded-2xl border-l-4 border-amber-500 shadow-sm">
+        <span class="text-[10px] font-bold text-amber-700 uppercase block">6. Proposal Sent</span>
+        <span id="kProp" class="text-2xl font-extrabold text-amber-900 mt-1 block">0</span>
+        <span id="pProp" class="text-[11px] font-bold text-amber-700">0%</span>
+      </div>
+      <div class="col-span-2 sm:col-span-1 bg-emerald-50 p-3.5 rounded-2xl border-2 border-emerald-600 shadow-sm">
+        <span class="text-[10px] font-extrabold text-emerald-900 uppercase block">7. Payments Made</span>
+        <span id="kPay" class="text-2xl font-extrabold text-emerald-800 mt-1 block">0</span>
+        <span id="pPay" class="text-[11px] font-extrabold text-emerald-700">0% भुगतान पूर्ण</span>
+      </div>
+    </section>
+
+    <!-- High-Visibility Charts with Direct Data Labels -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="mb-3">
+          <h2 class="text-sm font-bold text-slate-900">1. JSY भुगतान पाइपलाइन (Stage-Wise संख्या व %)</h2>
+          <p id="chart1Sub" class="text-[11px] text-slate-500">रिपोर्ट दिनांक: -</p>
+        </div>
+        <div class="h-72 sm:h-80">
+          <canvas id="funnelChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="mb-3">
+          <h2 id="compChartTitle" class="text-sm font-bold text-slate-900">2. प्रमुख संस्थान/ब्लॉक: कुल प्रसव बनाम भुगतान</h2>
+          <p class="text-[11px] text-slate-500">नीला = कुल प्रसव | हरा = भुगतान पूर्ण</p>
+        </div>
+        <div class="h-72 sm:h-80">
+          <canvas id="blockCompChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Block / Hospital Summary Table -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex flex-wrap justify-between items-center gap-2 bg-slate-50">
+        <h3 class="text-xs sm:text-sm font-bold text-slate-900">ब्लॉक / जिला चिकित्सालयवार पेंडेंसी एवं अनुमानित रुकी धनराशि</h3>
+        <span class="text-[11px] font-semibold text-slate-500">अनुमानित राशि @ ₹1,400/लाभार्थी</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b">
+              <th class="py-2.5 px-3">ब्लॉक / संस्थान</th>
+              <th class="py-2.5 px-3 text-right">प्रसव</th>
+              <th class="py-2.5 px-3 text-right">JSY Ver.</th>
+              <th class="py-2.5 px-3 text-right">Reg.</th>
+              <th class="py-2.5 px-3 text-right">MOIC App.</th>
+              <th class="py-2.5 px-3 text-right text-emerald-700">Paid</th>
+              <th class="py-2.5 px-3 text-right text-rose-700">लंबित लाभार्थी</th>
+              <th class="py-2.5 px-3 text-right text-indigo-800">रुकी राशि (अनुमानित)</th>
+              <th class="py-2.5 px-3 text-right">भुगतान %</th>
+            </tr>
+          </thead>
+          <tbody id="blockSummaryBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Facility-Wise Breakdown (Mobile Cards + Desktop Table) -->
+    <section class="space-y-3">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">स्वास्थ्य केंद्रवार (CHC / PHC / SC) पेंडेंसी विवरण</h3>
+          <p class="text-[11px] text-slate-500">प्रत्येक केंद्र का मुख्य अवरोध (Bottleneck)</p>
+        </div>
+        <input type="text" id="facSearch" placeholder="CHC, PHC, SC या ब्लॉक खोजें..."
+          class="w-full sm:w-64 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-medium focus:border-indigo-600 focus:outline-none" />
+      </div>
+
+      <!-- Mobile Card View -->
+      <div id="mobileFacilityCards" class="grid grid-cols-1 gap-3 md:hidden"></div>
+
+      <!-- Desktop Table View -->
+      <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto max-h-[540px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-100 text-slate-700 border-b z-10">
+              <tr>
+                <th class="py-3 px-3">ब्लॉक</th>
+                <th class="py-3 px-3">स्वास्थ्य केंद्र (Facility)</th>
+                <th class="py-3 px-3 text-right">Deliveries</th>
+                <th class="py-3 px-3 text-right">PIN Ver.</th>
+                <th class="py-3 px-3 text-right">JSY Ver.</th>
+                <th class="py-3 px-3 text-right">Reg.</th>
+                <th class="py-3 px-3 text-right">MOIC App.</th>
+                <th class="py-3 px-3 text-right">Proposal</th>
+                <th class="py-3 px-3 text-right text-emerald-700">Paid</th>
+                <th class="py-3 px-3">मुख्य अवरोध (Bottleneck)</th>
+              </tr>
+            </thead>
+            <tbody id="desktopFacilityBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- WhatsApp Share Modal -->
+  <div id="waModal" class="hidden fixed inset-0 bg-slate-900/70 z-50 flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-2xl shadow-2xl p-5 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="text-sm font-bold text-slate-900">WhatsApp JSY समीक्षा संदेश</h3>
+        <button onclick="document.getElementById('waModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <textarea id="waTextBox" rows="11" class="w-full border border-slate-300 rounded-xl p-3 text-xs bg-slate-50 leading-relaxed"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="copyWaBtn" class="px-3.5 py-2 bg-slate-800 text-white text-xs font-bold rounded-lg">📋 कॉपी करें</button>
+        <a id="openWaLink" href="#" target="_blank" class="px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg">WhatsApp भेजें →</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    Chart.register(ChartDataLabels);
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAoqdHg4LAPSfhsU0gLbyAtSp7uIUUg0UQ",
+      authDomain: "asha-payment.firebaseapp.com",
+      databaseURL: "https://asha-payment-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "asha-payment",
+      storageBucket: "asha-payment.firebasestorage.app",
+      messagingSenderId: "117935142167",
+      appId: "1:117935142167:web:e1d5bb9da9f567594eb352",
+      measurementId: "G-43YGRC5CKL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const jsyRef = ref(db, "asha_portal_v2/jsy_portal");
+
+    const saved = sessionStorage.getItem("nhm_ayodhya_officer");
+    if (!saved) window.location.href = "portal.html";
+    const officer = JSON.parse(saved);
+    const isDistrict = officer.role === "DISTRICT";
+
+    document.getElementById("officerMeta").textContent = `${officer.name} (${officer.designation}) • ${isDistrict ? "District Access" : officer.block}`;
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem("nhm_ayodhya_officer");
+      window.location.href = "portal.html";
+    });
+
+    let allRows = [];
+    let sortedDatesDesc = [];
+    let filteredExport = [];
+    let funnelChartInst = null;
+    let blockChartInst = null;
+    let currentWaSummary = "";
+
+    function parseDateWeight(dStr) {
+      const m = String(dStr || "").match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+      if (m) {
+        const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+        return y * 10000 + Number(m[2]) * 100 + Number(m[1]);
+      }
+      return 0;
+    }
+
+    async function loadJsyData() {
+      const snap = await get(jsyRef);
+      if (!snap.exists()) {
+        alert("अभी JSY डेटा अपलोड नहीं किया गया है। पहले admin.html से JSY Excel अपलोड करें।");
+        return;
+      }
+      const data = snap.val();
+      allRows = (data.records || []).filter(r => isDistrict || r.block.toLowerCase() === String(officer.block).trim().toLowerCase());
+
+      sortedDatesDesc = Array.from(new Set(allRows.map(r => r.date))).sort((a, b) => parseDateWeight(b) - parseDateWeight(a));
+      const dSel = document.getElementById("dateFilter");
+      dSel.innerHTML = sortedDatesDesc.map(d => `<option value="${d}">${d}</option>`).join("");
+
+      const bSel = document.getElementById("blockFilter");
+      if (!isDistrict) {
+        bSel.innerHTML = `<option value="${officer.block}">${officer.block}</option>`;
+        bSel.disabled = true;
+      } else {
+        const blocks = Array.from(new Set(allRows.map(r => r.block))).sort();
+        bSel.innerHTML = `<option value="ALL">सभी ब्लॉक एवं जिला चिकित्सालय</option>` + blocks.map(b => `<option value="${b}">${b}</option>`).join("");
+      }
+
+      dSel.onchange = renderDashboard;
+      bSel.onchange = renderDashboard;
+      document.getElementById("bottleneckFilter").onchange = renderDashboard;
+      document.getElementById("facSearch").oninput = renderDashboard;
+
+      renderDashboard();
+    }
+
+    function detectBottleneck(r) {
+      if (r.del === 0) return { code: "NONE", label: "कोई प्रसव नहीं", cls: "bg-slate-100 text-slate-500" };
+      if (r.pin > r.jsy) return { code: "JSY_PENDING", label: `JSY Verify लंबित (${r.pin - r.jsy})`, cls: "bg-teal-100 text-teal-900 font-bold" };
+      if (r.jsy > r.reg) return { code: "REG_PENDING", label: `Registration लंबित (${r.jsy - r.reg})`, cls: "bg-indigo-100 text-indigo-900 font-bold" };
+      if (r.reg > r.moic) return { code: "MOIC_PENDING", label: `MOIC Approval लंबित (${r.reg - r.moic})`, cls: "bg-purple-100 text-purple-900 font-bold" };
+      if (r.moic > r.pay) return { code: "PAY_PENDING", label: `Payment लंबित (${r.moic - r.pay})`, cls: "bg-rose-100 text-rose-900 font-bold" };
+      return { code: "DONE", label: "100% भुगतान पूर्ण", cls: "bg-emerald-100 text-emerald-900 font-bold" };
+    }
+
+    function renderDashboard() {
+      const selDate = document.getElementById("dateFilter").value;
+      const selBlock = document.getElementById("blockFilter").value;
+      const selBn = document.getElementById("bottleneckFilter").value;
+      const q = document.getElementById("facSearch").value.toLowerCase();
+
+      // Prominent Date Display Updates
+      document.getElementById("headerDateBadge").textContent = `📅 दिनांक: ${selDate}`;
+      document.getElementById("bannerDateText").textContent = selDate;
+      document.getElementById("chart1Sub").textContent = `रिपोर्ट दिनांक: ${selDate}`;
+
+      const scoped = allRows.filter(r => (!selDate || r.date === selDate) && (selBlock === "ALL" || r.block === selBlock));
+      const sampleFile = scoped[0]?.fileName || `${selDate}.xlsx`;
+      document.getElementById("bannerFileText").textContent = `(स्रोत फ़ाइल: ${sampleFile})`;
+
+      // Compare with previous uploaded date if available
+      const dateIdx = sortedDatesDesc.indexOf(selDate);
+      const prevDate = dateIdx >= 0 && dateIdx < sortedDatesDesc.length - 1 ? sortedDatesDesc[dateIdx + 1] : null;
+      let prevPaidTotal = 0;
+      if (prevDate) {
+        allRows.filter(r => r.date === prevDate && (selBlock === "ALL" || r.block === selBlock)).forEach(r => { prevPaidTotal += r.pay; });
+      }
+
+      let tDel = 0, tPin = 0, tJsy = 0, tReg = 0, tMoic = 0, tProp = 0, tPay = 0;
+      const blockMap = new Map();
+
+      scoped.forEach(r => {
+        tDel += r.del; tPin += r.pin; tJsy += r.jsy; tReg += r.reg; tMoic += r.moic; tProp += r.prop; tPay += r.pay;
+        if (!blockMap.has(r.block)) blockMap.set(r.block, { block: r.block, del: 0, jsy: 0, reg: 0, moic: 0, pay: 0 });
+        const b = blockMap.get(r.block);
+        b.del += r.del; b.jsy += r.jsy; b.reg += r.reg; b.moic += r.moic; b.pay += r.pay;
+      });
+
+      const deltaEl = document.getElementById("bannerDeltaText");
+      if (prevDate) {
+        const diff = tPay - prevPaidTotal;
+        deltaEl.textContent = `पिछली रिपोर्ट (${prevDate}) से बदलाव: ${diff >= 0 ? "+" : ""}${diff} भुगतान`;
+      } else {
+        deltaEl.textContent = `कुल स्वास्थ्य केंद्र: ${scoped.length}`;
+      }
+
+      const pct = (n) => tDel ? `${((n / tDel) * 100).toFixed(1)}%` : "0%";
+      document.getElementById("kDel").textContent = tDel.toLocaleString("en-IN");
+      document.getElementById("kPin").textContent = tPin.toLocaleString("en-IN"); document.getElementById("pPin").textContent = pct(tPin);
+      document.getElementById("kJsy").textContent = tJsy.toLocaleString("en-IN"); document.getElementById("pJsy").textContent = pct(tJsy);
+      document.getElementById("kReg").textContent = tReg.toLocaleString("en-IN"); document.getElementById("pReg").textContent = pct(tReg);
+      document.getElementById("kMoic").textContent = tMoic.toLocaleString("en-IN"); document.getElementById("pMoic").textContent = pct(tMoic);
+      document.getElementById("kProp").textContent = tProp.toLocaleString("en-IN"); document.getElementById("pProp").textContent = pct(tProp);
+      document.getElementById("kPay").textContent = tPay.toLocaleString("en-IN"); document.getElementById("pPay").textContent = `${pct(tPay)} भुगतान`;
+
+      // 1. Funnel Chart with Data Labels
+      const stageVals = [tDel, tPin, tJsy, tReg, tMoic, tProp, tPay];
+      const maxVal = Math.max(...stageVals, 10);
+      if (funnelChartInst) funnelChartInst.destroy();
+      funnelChartInst = new Chart(document.getElementById("funnelChart"), {
+        type: "bar",
+        data: {
+          labels: ["1. Deliveries", "2. PIN Ver.", "3. JSY Ver.", "4. Registered", "5. MOIC App.", "6. Proposal", "7. Paid"],
+          datasets: [{
+            data: stageVals,
+            backgroundColor: ["#1e293b", "#0284c7", "#0d9488", "#4f46e5", "#7e22ce", "#d97706", "#059669"],
+            borderRadius: 6,
+            barPercentage: 0.65
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 28 } },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: maxVal * 1.2, grid: { color: "#f1f5f9" } },
+            x: { grid: { display: false }, ticks: { font: { size: 10, weight: "bold" } } }
+          },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              anchor: "end",
+              align: "top",
+              offset: 2,
+              color: "#0f172a",
+              font: { weight: "bold", size: 10 },
+              formatter: (val) => `${val}\n(${tDel ? Math.round((val / tDel) * 100) : 0}%)`
+            }
+          }
+        }
+      });
+
+      // 2. Comparison Chart
+      const compSource = selBlock === "ALL"
+        ? Array.from(blockMap.values()).filter(b => b.del > 0).sort((a, b) => b.del - a.del).slice(0, 7)
+        : scoped.filter(f => f.del > 0).sort((a, b) => b.del - a.del).slice(0, 7).map(f => ({ block: f.facility, del: f.del, pay: f.pay }));
+
+      document.getElementById("compChartTitle").textContent = selBlock === "ALL"
+        ? `2. प्रमुख संस्थान/ब्लॉक: प्रसव बनाम भुगतान (${selDate})`
+        : `2. ${selBlock}: प्रमुख स्वास्थ्य केंद्र (${selDate})`;
+
+      const maxComp = Math.max(...compSource.map(x => x.del), 10);
+      if (blockChartInst) blockChartInst.destroy();
+      blockChartInst = new Chart(document.getElementById("blockCompChart"), {
+        type: "bar",
+        data: {
+          labels: compSource.map(x => x.block.length > 16 ? x.block.slice(0, 15) + "…" : x.block),
+          datasets: [
+            { label: "कुल प्रसव", data: compSource.map(x => x.del), backgroundColor: "#3b82f6", borderRadius: 4 },
+            { label: "भुगतान पूर्ण", data: compSource.map(x => x.pay), backgroundColor: "#10b981", borderRadius: 4 }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 34 } },
+          scales: {
+            x: { beginAtZero: true, suggestedMax: maxComp * 1.2, grid: { color: "#f1f5f9" } },
+            y: { grid: { display: false }, ticks: { font: { size: 10, weight: "bold" } } }
+          },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11, weight: "bold" } } },
+            datalabels: {
+              anchor: "end",
+              align: "right",
+              offset: 4,
+              color: "#1e293b",
+              font: { weight: "bold", size: 10 },
+              formatter: (val) => val
+            }
+          }
+        }
+      });
+
+      // Block Summary Table
+      const sortedBlocks = Array.from(blockMap.values()).sort((a, b) => b.del - a.del);
+      document.getElementById("blockSummaryBody").innerHTML = sortedBlocks.map(b => {
+        const pend = Math.max(0, b.del - b.pay);
+        const estRs = pend * 1400;
+        const payPct = b.del ? ((b.pay / b.del) * 100).toFixed(0) : 0;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-bold text-slate-900">${b.block}</td>
+            <td class="py-2.5 px-3 text-right font-semibold">${b.del}</td>
+            <td class="py-2.5 px-3 text-right">${b.jsy}</td>
+            <td class="py-2.5 px-3 text-right">${b.reg}</td>
+            <td class="py-2.5 px-3 text-right">${b.moic}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${b.pay}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-rose-700">${pend}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-indigo-900">₹${estRs.toLocaleString("en-IN")}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold">${payPct}%</td>
+          </tr>`;
+      }).join("");
+
+      // Facility Breakdown
+      const facRows = scoped.map(r => ({ ...r, bn: detectBottleneck(r) })).filter(r => {
+        if (selBn !== "ALL" && r.bn.code !== selBn) return false;
+        if (q && !(r.facility.toLowerCase().includes(q) || r.block.toLowerCase().includes(q))) return false;
+        return true;
+      }).sort((a, b) => b.del - a.del);
+
+      filteredExport = facRows.map(({ bn, ...rest }) => ({ ...rest, Bottleneck: bn.label }));
+
+      document.getElementById("mobileFacilityCards").innerHTML = facRows.length ? facRows.map(r => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-slate-400">${r.block} • ${r.date}</span>
+              <h4 class="text-sm font-bold text-slate-900">${r.facility}</h4>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[10px] ${r.bn.cls}">${r.bn.label}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 bg-slate-50 p-2.5 rounded-xl text-center border border-slate-100">
+            <div><span class="text-[10px] text-slate-500 block">प्रसव</span><strong class="text-xs text-slate-900">${r.del}</strong></div>
+            <div><span class="text-[10px] text-teal-700 block">JSY Ver.</span><strong class="text-xs text-teal-900">${r.jsy}</strong></div>
+            <div><span class="text-[10px] text-purple-700 block">MOIC App.</span><strong class="text-xs text-purple-900">${r.moic}</strong></div>
+            <div><span class="text-[10px] text-emerald-700 block">Paid</span><strong class="text-xs text-emerald-800">${r.pay}</strong></div>
+          </div>
+        </div>
+      `).join("") : `<div class="bg-white p-6 rounded-2xl text-center text-xs text-slate-400">कोई स्वास्थ्य केंद्र नहीं मिला।</div>`;
+
+      document.getElementById("desktopFacilityBody").innerHTML = facRows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-semibold text-slate-700">${r.block}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${r.facility}</td>
+          <td class="py-2.5 px-3 text-right font-semibold">${r.del}</td>
+          <td class="py-2.5 px-3 text-right">${r.pin}</td>
+          <td class="py-2.5 px-3 text-right">${r.jsy}</td>
+          <td class="py-2.5 px-3 text-right">${r.reg}</td>
+          <td class="py-2.5 px-3 text-right">${r.moic}</td>
+          <td class="py-2.5 px-3 text-right">${r.prop}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${r.pay}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[11px] ${r.bn.cls}">${r.bn.label}</span></td>
+        </tr>`).join("");
+
+      const scopeTitle = selBlock === "ALL" ? "जनपद अयोध्या (समस्त संस्थान)" : `ब्लॉक ${selBlock}`;
+      currentWaSummary =
+`*NHM अयोध्या — JSY भुगतान समीक्षा*
+📍 *क्षेत्र:* ${scopeTitle}
+📅 *रिपोर्ट दिनांक:* ${selDate}
+
+📊 *पाइपलाइन प्रगति:*
+• कुल प्रसव (Deliveries): *${tDel}*
+• JSY Verified: *${tJsy}* (${pct(tJsy)})
+• Registered: *${tReg}* (${pct(tReg)})
+• MOIC Approved: *${tMoic}* (${pct(tMoic)})
+• भुगतान पूर्ण (Paid): *${tPay}* (${pct(tPay)})
+
+⚠️ *कुल लंबित भुगतान:* *${Math.max(0, tDel - tPay)}*
+
+🔗 *पोर्टल:* https://ramkp007-ctrl.github.io/asha-ayodhya/portal.html`;
+    }
+
+    document.getElementById("waShareBtn").addEventListener("click", () => {
+      document.getElementById("waTextBox").value = currentWaSummary;
+      document.getElementById("openWaLink").href = `https://wa.me/?text=${encodeURIComponent(currentWaSummary)}`;
+      document.getElementById("waModal").classList.remove("hidden");
+    });
+
+    document.getElementById("copyWaBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("waTextBox").value);
+      alert("संदेश कॉपी हो गया!");
+    });
+
+    document.getElementById("exportJsyBtn").addEventListener("click", () => {
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filteredExport), "JSY_Pipeline_Gap");
+      XLSX.writeFile(wb, `NHM_Ayodhya_JSY_Report_${document.getElementById("dateFilter").value}.xlsx`);
+    });
+
+    loadJsyData();
+  </script>
+</body>
+</html>
