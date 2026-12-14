@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>आशा प्रोत्साहन राशि विवरण - NHM अयोध्या</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-light: #f0fdfa;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      padding: 12px;
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: var(--card);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    .header {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+      color: #ffffff;
+      text-align: center;
+      padding: 18px 16px;
+    }
+    .header .badge-top {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 6px;
+    }
+    .header h2 { margin: 0; font-size: 20px; font-weight: 700; }
+    .header p { margin: 4px 0 0; font-size: 12.5px; color: #ccfbf1; }
+
+    .content { padding: 16px; }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .mode-btn {
+      padding: 8px 6px;
+      border: none;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: #475569;
+    }
+    .mode-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .search-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    label {
+      font-weight: 600;
+      font-size: 13px;
+      display: block;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+    .search-row { display: flex; gap: 8px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+    .btn-primary {
+      padding: 10px 18px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 9px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* 6-Digit PIN Verification Gate */
+    .pin-box {
+      background: #f0f9ff;
+      border: 1.5px solid #38bdf8;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .pin-box h3 { margin: 0 0 4px; font-size: 15.5px; color: #0369a1; }
+    .pin-hint { font-size: 12.5px; color: #334155; margin-bottom: 10px; line-height: 1.5; }
+    .pin-input {
+      letter-spacing: 6px;
+      font-size: 18px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .error-msg {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .default-pin-alert {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-warn {
+      background: #d97706;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .change-pin-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .dup-box {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      padding: 14px;
+      border-radius: 10px;
+      margin-top: 14px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .dup-title { font-weight: 700; color: #b45309; font-size: 13.5px; margin-bottom: 10px; line-height: 1.4; }
+    .asha-choice {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 1.5px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .asha-choice:hover { background: var(--primary-light); }
+    .asha-choice strong { color: var(--primary); font-size: 14.5px; display: block; }
+    .asha-choice span { font-size: 12px; color: #475569; }
+
+    /* Profile Card */
+    .profile-card {
+      background: var(--primary-light);
+      border: 1px solid #99f6e4;
+      border-left: 5px solid var(--primary);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-top: 14px;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+    .profile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .profile-name { font-size: 16px; font-weight: 700; color: #0f172a; }
+    .id-badge {
+      background: #0f766e;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .btn-pin-link {
+      background: #ffffff;
+      color: #0f766e;
+      border: 1px solid #5eead4;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .total-box {
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 1px solid #6ee7b7;
+      padding: 14px;
+      border-radius: 12px;
+      text-align: center;
+      margin: 14px 0;
+    }
+    .total-box .title { font-size: 13px; font-weight: 600; color: #065f46; }
+    .total-box .amt { font-size: 28px; font-weight: 800; color: #047857; display: block; margin: 3px 0; }
+    .total-sub { font-size: 11.5px; color: #047857; display: block; }
+
+    .action-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .btn-action {
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-print { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .btn-wa { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
+
+    .head-search-wrap { margin-bottom: 12px; }
+    .head-search-wrap input { font-size: 13.5px; padding: 9px 12px; background: #f8fafc; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab {
+      flex: 1;
+      padding: 8px 4px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      color: #475569;
+    }
+    .tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* Collapsible Program Accordion Cards */
+    .prog-group {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      background: #ffffff;
+      transition: border-color 0.15s;
+    }
+    .prog-group.open {
+      border-color: #0d9488;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.08);
+    }
+    .prog-header {
+      background: #f8fafc;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .prog-header:hover { background: #f0fdfa; }
+    .prog-group.open .prog-header {
+      background: #f0fdfa;
+      border-bottom: 1.5px solid #99f6e4;
+    }
+    .prog-title-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      flex: 1;
+    }
+    .chevron {
+      font-size: 12px;
+      color: #0f766e;
+      font-weight: 800;
+      margin-top: 2px;
+      transition: transform 0.2s ease;
+    }
+    .prog-group.open .chevron { transform: rotate(90deg); }
+    .prog-header-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.3;
+      display: block;
+    }
+    .prog-header-sub {
+      font-size: 11px;
+      color: #64748b;
+      display: block;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .prog-total-badge {
+      background: #0f766e;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .prog-total-badge.zero-prog { background: #64748b; }
+
+    .prog-body { display: none; background: #ffffff; }
+    .prog-group.open .prog-body { display: block; }
+
+    .act-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .act-row:last-child { border-bottom: none; }
+    .act-info { flex: 1; }
+    .head-text { display: block; color: #1e293b; font-size: 13.5px; font-weight: 500; line-height: 1.4; }
+    .month-breakup {
+      display: block;
+      font-size: 11px;
+      color: #475569;
+      margin-top: 4px;
+      background: #f8fafc;
+      padding: 4px 7px;
+      border-radius: 5px;
+      border-left: 2.5px solid #0d9488;
+    }
+    .paid {
+      color: #047857;
+      font-weight: 700;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 4px 9px;
+      border-radius: 12px;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+    .unpaid {
+      color: #dc2626;
+      font-weight: 700;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 4px 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .loader {
+      display: none;
+      text-align: center;
+      margin: 16px 0;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; max-width: 100%; border: 1px solid #cbd5e1; }
+      .search-box, .pin-box, .default-pin-alert, .change-pin-card, .btn-pin-link, .action-bar, .head-search-wrap, .tabs, .footer-note { display: none !important; }
+      .header { background: #0f766e !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .prog-group { break-inside: avoid; }
+      .prog-body { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <span class="badge-top">राष्ट्रीय स्वास्थ्य मिशन (NHM), उत्तर प्रदेश</span>
+    <h2>आशा प्रोत्साहन भुगतान विवरण</h2>
+    <p>जिला स्वास्थ्य समिति, अयोध्या</p>
+  </div>
+
+  <div class="content">
+    <div class="search-box">
+      <div class="mode-tabs">
+        <button class="mode-btn active" id="tabByText" onclick="switchSearchMode('text')">🔍 ID या नाम से खोजें</button>
+        <button class="mode-btn" id="tabByArea" onclick="switchSearchMode('area')">📍 ब्लॉक / SC से चुनें</button>
+      </div>
+
+      <div id="textSearchPanel">
+        <label for="ashaQuery">अपनी ASHA ID या नाम दर्ज करें:</label>
+        <div class="search-row">
+          <input type="text" id="ashaQuery" placeholder="उदाहरण: 2404031 या Sunita" onkeydown="if(event.key==='Enter') searchAsha()">
+          <button class="btn-primary" onclick="searchAsha()">खोजें</button>
+        </div>
+      </div>
+
+      <div id="areaSearchPanel" style="display:none;">
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label for="browseBlock">1. ब्लॉक चुनें:</label>
+            <select id="browseBlock" onchange="onBrowseBlockChange()">
+              <option value="">-- ब्लॉक चुनें --</option>
+            </select>
+          </div>
+          <div>
+            <label for="browseSC">2. उपकेंद्र (SC):</label>
+            <select id="browseSC" onchange="onBrowseSCChange()">
+              <option value="">-- पहले ब्लॉक चुनें --</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="browseAsha">3. आशा कार्यकर्ता का नाम चुनें:</label>
+          <select id="browseAsha" onchange="onBrowseAshaSelect()">
+            <option value="">-- पहले उपकेंद्र चुनें --</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="loader" id="loader">जानकारी खोजी जा रही है...</div>
+
+    <div id="duplicateSection" class="dup-box" style="display:none;">
+      <div class="dup-title" id="dupTitle">कृपया सूची में से अपना नाम व क्षेत्र चुनें:</div>
+      <div id="duplicateList"></div>
+    </div>
+
+    <!-- 6-Digit PIN Verification Gate -->
+    <div id="pinGateSection" class="pin-box" style="display:none;">
+      <h3>🔐 6-अंकों का लॉगिन PIN दर्ज करें</h3>
+      <div class="pin-hint" id="pinCandidateInfo"></div>
+      <label for="loginPinInput">अपना 6-अंकों का PIN डालें (पहली बार के लिए डिफ़ॉल्ट PIN: <strong>123456</strong>):</label>
+      <div class="search-row">
+        <input type="password" id="loginPinInput" class="pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" onkeydown="if(event.key==='Enter') verifyPinAndOpen()">
+        <button class="btn-primary" onclick="verifyPinAndOpen()">लॉगिन करें</button>
+      </div>
+      <div id="pinErrorMsg" class="error-msg"></div>
+    </div>
+
+    <div id="resultSection" style="display:none;">
+
+      <div id="defaultPinBanner" class="default-pin-alert" style="display:none;">
+        <span>⚠️ आप अभी डिफ़ॉल्ट PIN (<strong>123456</strong>) का उपयोग कर रही हैं। सुरक्षा के लिए नया 6-अंकों का PIN बनाएं।</span>
+        <button class="btn-warn" onclick="toggleChangePinBox(true)">PIN बदलें</button>
+      </div>
+
+      <div id="changePinSection" class="change-pin-card" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:13.5px; color:#0f766e;">🔑 नया 6-अंकों का लॉगिन PIN सेट करें</strong>
+          <button onclick="toggleChangePinBox(false)" style="background:none; border:none; color:#64748b; font-weight:700; cursor:pointer;">✕ बंद करें</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div>
+            <label for="newPin1">नया PIN (6 अंक):</label>
+            <input type="password" id="newPin1" maxlength="6" inputmode="numeric" placeholder="उदा. 482915">
+          </div>
+          <div>
+            <label for="newPin2">नया PIN दोबारा डालें:</label>
+            <input type="password" id="newPin2" maxlength="6" inputmode="numeric" placeholder="उदा. 482915">
+          </div>
+        </div>
+        <button class="btn-primary" style="width:100%;" onclick="saveNewPin()">नया 6-अंकों का PIN सुरक्षित करें</button>
+      </div>
+
+      <div class="profile-card">
+        <div class="profile-top">
+          <span class="profile-name" id="pName"></span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="id-badge">ID: <span id="pId"></span></span>
+            <button class="btn-pin-link" onclick="toggleChangePinBox(true)">🔑 PIN बदलें</button>
+          </div>
+        </div>
+        <div><strong>ब्लॉक:</strong> <span id="pBlock"></span> | <strong>उपकेंद्र (SC):</strong> <span id="pSC"></span></div>
+        <div><strong>ग्राम (Village):</strong> <span id="pVillage"></span></div>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div>
+          <label for="monthSelect">माह (Month):</label>
+          <select id="monthSelect" onchange="onMonthChange()"></select>
+        </div>
+        <div>
+          <label for="programSelect">प्रोग्राम (Program):</label>
+          <select id="programSelect" onchange="renderMonthData()"></select>
+        </div>
+      </div>
+
+      <div class="total-box">
+        <span class="title" id="totalTitle">कुल भुगतान राशि</span>
+        <span class="amt" id="totalAmt">₹0</span>
+        <span class="total-sub" id="totalSub"></span>
+      </div>
+
+      <div class="action-bar">
+        <button class="btn-action btn-print" onclick="window.print()">🖨️ स्लिप प्रिंट / PDF</button>
+        <button class="btn-action btn-wa" onclick="shareWhatsApp()">📲 WhatsApp पर भेजें</button>
+      </div>
+
+      <div class="head-search-wrap">
+        <input type="text" id="headFilterInput" placeholder="🔍 Program या Head का नाम खोजें (जैसे: JSSK, HBNC, Immunization)..." oninput="renderMonthData()">
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="setFilter('all', this)">सभी (<span id="cntAll">0</span>)</div>
+        <div class="tab" onclick="setFilter('paid', this)">भुगतान (<span id="cntPaid">0</span>)</div>
+        <div class="tab" onclick="setFilter('unpaid', this)">शून्य / ₹0 (<span id="cntUnpaid">0</span>)</div>
+      </div>
+
+      <!-- Click-to-Expand Program Cards -->
+      <div id="programGroupsContainer"></div>
+    </div>
+
+    <div class="footer-note">
+      डिजिटल आशा भुगतान ट्रैकर • NHM अयोध्या
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getDatabase, ref, get, child, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAoqdHg4LAPSfhsU0gLbyAtSp7uIUUg0UQ",
+    authDomain: "asha-payment.firebaseapp.com",
+    databaseURL: "https://asha-payment-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "asha-payment",
+    storageBucket: "asha-payment.firebasestorage.app",
+    messagingSenderId: "117935142167",
+    appId: "1:117935142167:web:e1d5bb9da9f567594eb352",
+    measurementId: "G-43YGRC5CKL"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const rootRef = ref(db, "asha_portal_v2");
+
+  const DEFAULT_PIN = "123456";
+
+  let cachedHeads = null;
+  let cachedMonths = null;
+  let allWorkersCache = null;
+  let matchedProfiles = [];
+  let pendingProfile = null;
+  let activeProfile = null;
+  let currentFilter = 'all';
+
+  const HINDI_MONTHS = {
+    "01": "जनवरी", "02": "फ़रवरी", "03": "मार्च", "04": "अप्रैल",
+    "05": "मई", "06": "जून", "07": "जुलाई", "08": "अगस्त",
+    "09": "सितंबर", "10": "अक्टूबर", "11": "नवंबर", "12": "दिसंबर"
+  };
+
+  function safeKey(str) {
+    return String(str || "").replace(/[.#$\[\]\/]/g, "_").trim().toUpperCase();
+  }
+
+  // Extract single or multiple worker records whether stored as Array or Object map
+  function extractWorkerRecords(entry, dbKey) {
+    if (!entry || typeof entry !== "object") return [];
+    if (Array.isArray(entry)) {
+      return entry
+        .map((w, idx) => (w && typeof w === "object" ? { ...w, _dbKey: dbKey, _arrIdx: String(idx) } : null))
+        .filter(Boolean);
+    }
+    // Single worker record (has name 'n' or payment map 'p')
+    if ("n" in entry || "p" in entry || "id" in entry) {
+      return [{ ...entry, _dbKey: dbKey, _arrIdx: null }];
+    }
+    // Nested Object map of multiple workers under the same ID (e.g. {"0": {...}, "1": {...}})
+    return Object.entries(entry)
+      .map(([subKey, w]) => (w && typeof w === "object" ? { ...w, _dbKey: dbKey, _arrIdx: subKey } : null))
+      .filter(Boolean);
+  }
+
+  function formatMonthHindi(mmYyyy) {
+    const parts = String(mmYyyy || "").split("-");
+    if (parts.length === 2 && HINDI_MONTHS[parts[0]]) {
+      return `${HINDI_MONTHS[parts[0]]} ${parts[1]} (${mmYyyy})`;
+    }
+    return mmYyyy;
+  }
+
+  function normalizeMonthKey(raw) {
+    const str = String(raw || "").trim();
+    if (/^\d{5}(\.\d+)?$/.test(str)) {
+      const serial = Math.floor(Number(str));
+      if (serial > 30000 && serial < 70000) {
+        const utcDays = serial - 25569;
+        const date = new Date(utcDays * 86400 * 1000);
+        const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
+        const yyyy = date.getUTCFullYear();
+        return `${mm}-${yyyy}`;
+      }
+    }
+    const map = { jan:"01", feb:"02", mar:"03", apr:"04", may:"05", jun:"06", jul:"07", aug:"08", sep:"09", oct:"10", nov:"11", dec:"12" };
+    const m1 = str.match(/^([A-Za-z]{3})[-/](\d{2,4})$/);
+    if (m1 && map[m1[1].toLowerCase()]) {
+      const yy = m1[2].length === 2 ? `20${m1[2]}` : m1[2];
+      return `${map[m1[1].toLowerCase()]}-${yy}`;
+    }
+    const m2 = str.match(/^(\d{2,4})[-/]([A-Za-z]{3})$/);
+    if (m2 && map[m2[2].toLowerCase()]) {
+      const yy = m2[1].length === 2 ? `20${m2[1]}` : m2[1];
+      return `${map[m2[2].toLowerCase()]}-${yy}`;
+    }
+    const m3 = str.match(/^(\d{1,2})[-/](\d{4})$/);
+    if (m3) return `${m3[1].padStart(2, "0")}-${m3[2]}`;
+    return str;
+  }
+
+  function sortMonthsDesc(monthsArr) {
+    return monthsArr.sort((a, b) => {
+      const [mA, yA] = a.split('-').map(Number);
+      const [mB, yB] = b.split('-').map(Number);
+      if (yA && yB && mA && mB) return (yB * 100 + mB) - (yA * 100 + mA);
+      return b.localeCompare(a);
+    });
+  }
+
+  async function ensureMetaLoaded() {
+    if (!cachedHeads || !cachedMonths) {
+      const [headsSnap, monthsSnap] = await Promise.all([
+        get(child(rootRef, "heads")),
+        get(child(rootRef, "months"))
+      ]);
+      cachedHeads = headsSnap.exists() ? headsSnap.val() : [];
+      cachedMonths = monthsSnap.exists() ? monthsSnap.val() : [];
+    }
+  }
+
+  async function ensureAllWorkersLoaded() {
+    await ensureMetaLoaded();
+    if (!allWorkersCache) {
+      document.getElementById('loader').style.display = 'block';
+      const snap = await get(child(rootRef, "workers"));
+      document.getElementById('loader').style.display = 'none';
+      const list = [];
+      if (snap.exists()) {
+        Object.entries(snap.val()).forEach(([dbKey, entry]) => {
+          list.push(...extractWorkerRecords(entry, dbKey));
+        });
+      }
+      allWorkersCache = list;
+    }
+    return allWorkersCache;
+  }
+
+  function buildProfileFromCompact(rawWorker, headsList, monthsList, fallbackDbKey = null, arrIdx = null) {
+    const monthsObj = {};
+    const uniqueCleanMonths = Array.from(new Set((monthsList || []).map(normalizeMonthKey).filter(Boolean)));
+
+    uniqueCleanMonths.forEach(cleanM => {
+      monthsObj[cleanM] = headsList.map(meta => ({
+        p: meta.p || "General",
+        h: meta.h || "",
+        a: 0
+      }));
+    });
+
+    if (rawWorker.p) {
+      Object.entries(rawWorker.p).forEach(([idxStr, mMap]) => {
+        const idx = Number(idxStr);
+        if (!headsList[idx] || !mMap) return;
+        Object.entries(mMap).forEach(([rawM, val]) => {
+          const cleanM = normalizeMonthKey(rawM);
+          if (!monthsObj[cleanM]) {
+            monthsObj[cleanM] = headsList.map(meta => ({
+              p: meta.p || "General",
+              h: meta.h || "",
+              a: 0
+            }));
+          }
+          // Add exact amount safely (+= handles multiple entries normalized to the same month)
+          monthsObj[cleanM][idx].a += (Number(val) || 0);
+        });
+      });
+    }
+
+    const savedPin = rawWorker.pin ? String(rawWorker.pin).trim() : "";
+    const validPin = /^\d{6}$/.test(savedPin) ? savedPin : DEFAULT_PIN;
+
+    return {
+      asha_id: String(rawWorker.id || fallbackDbKey || ""),
+      dbKey: rawWorker._dbKey || fallbackDbKey || safeKey(rawWorker.id),
+      arrIdx: rawWorker._arrIdx !== undefined ? rawWorker._arrIdx : arrIdx,
+      pin: validPin,
+      name: rawWorker.n || "",
+      block: rawWorker.b || "-",
+      sc: rawWorker.s || "-",
+      village: rawWorker.v || "-",
+      months: monthsObj
+    };
+  }
+
+  function getAggregatedItems(monthsObj) {
+    const map = new Map();
+    const sortedMonths = sortMonthsDesc(Object.keys(monthsObj || {}));
+
+    sortedMonths.forEach(m => {
+      const list = monthsObj[m] || [];
+      list.forEach(item => {
+        const prog = item.p || "General";
+        const head = item.h || "";
+        const key = `${prog}|||${head}`;
+        const amt = Number(item.a) || 0;
+
+        if (!map.has(key)) {
+          map.set(key, { p: prog, h: head, a: 0, paidMonths: [], zeroCount: 0 });
+        }
+        const entry = map.get(key);
+        entry.a += amt;
+        if (amt > 0) entry.paidMonths.push(`${m}: ₹${amt.toLocaleString('en-IN')}`);
+        else entry.zeroCount++;
+      });
+    });
+
+    return Array.from(map.values());
+  }
+
+  window.switchSearchMode = async function(mode) {
+    document.getElementById('tabByText').classList.toggle('active', mode === 'text');
+    document.getElementById('tabByArea').classList.toggle('active', mode === 'area');
+    document.getElementById('textSearchPanel').style.display = mode === 'text' ? 'block' : 'none';
+    document.getElementById('areaSearchPanel').style.display = mode === 'area' ? 'block' : 'none';
+    document.getElementById('duplicateSection').style.display = 'none';
+    document.getElementById('pinGateSection').style.display = 'none';
+
+    if (mode === 'area') {
+      const workers = await ensureAllWorkersLoaded();
+      const blockSel = document.getElementById('browseBlock');
+      if (blockSel.options.length <= 1) {
+        const blocks = Array.from(new Set(workers.map(w => (w.b || "").trim()).filter(Boolean))).sort();
+        blocks.forEach(b => {
+          blockSel.innerHTML += `<option value="${b}">${b}</option>`;
+        });
+      }
+    }
+  };
+
+  window.onBrowseBlockChange = function() {
+    const selBlock = document.getElementById('browseBlock').value;
+    const scSel = document.getElementById('browseSC');
+    const ashaSel = document.getElementById('browseAsha');
+    scSel.innerHTML = `<option value="">-- उपकेंद्र चुनें --</option>`;
+    ashaSel.innerHTML = `<option value="">-- पहले उपकेंद्र चुनें --</option>`;
+    if (!selBlock || !allWorkersCache) return;
+
+    const scs = Array.from(new Set(
+      allWorkersCache
+        .filter(w => (w.b || "").trim() === selBlock)
+        .map(w => (w.s || "अन्य").trim())
+    )).sort();
+
+    scs.forEach(s => {
+      scSel.innerHTML += `<option value="${s}">${s}</option>`;
+    });
+  };
+
+  window.onBrowseSCChange = function() {
+    const selBlock = document.getElementById('browseBlock').value;
+    const selSC = document.getElementById('browseSC').value;
+    const ashaSel = document.getElementById('browseAsha');
+    ashaSel.innerHTML = `<option value="">-- अपना नाम चुनें --</option>`;
+    if (!selBlock || !selSC || !allWorkersCache) return;
+
+    const matching = allWorkersCache
+      .filter(w => (w.b || "").trim() === selBlock && (w.s || "अन्य").trim() === selSC)
+      .sort((a, b) => String(a.n || "").localeCompare(String(b.n || "")));
+
+    matchedProfiles = matching.map(w => buildProfileFromCompact(w, cachedHeads, cachedMonths));
+    matchedProfiles.forEach((p, idx) => {
+      ashaSel.innerHTML += `<option value="${idx}">${p.name} (ग्राम: ${p.village || '-'} | ID: ${p.asha_id})</option>`;
+    });
+  };
+
+  window.onBrowseAshaSelect = function() {
+    const idx = document.getElementById('browseAsha').value;
+    if (idx === "") return;
+    promptPinForProfile(Number(idx));
+  };
+
+  window.searchAsha = async function() {
+    const rawQuery = document.getElementById('ashaQuery').value.trim();
+    if (!rawQuery) { alert("कृपया अपनी ASHA ID या नाम दर्ज करें।"); return; }
+
+    document.getElementById('loader').style.display = 'block';
+    document.getElementById('duplicateSection').style.display = 'none';
+    document.getElementById('pinGateSection').style.display = 'none';
+    document.getElementById('resultSection').style.display = 'none';
+
+    try {
+      await ensureMetaLoaded();
+      const safeIdKey = safeKey(rawQuery);
+      const exactSnap = await get(child(rootRef, `workers/${safeIdKey}`));
+
+      if (exactSnap.exists()) {
+        document.getElementById('loader').style.display = 'none';
+        const records = extractWorkerRecords(exactSnap.val(), safeIdKey);
+        matchedProfiles = records.map(w => buildProfileFromCompact(w, cachedHeads, cachedMonths, safeIdKey, w._arrIdx));
+
+        if (matchedProfiles.length === 1) {
+          promptPinForProfile(0);
+        } else if (matchedProfiles.length > 1) {
+          showSelectionList(
+            matchedProfiles,
+            `⚠️ इस ID (${rawQuery}) पर ${matchedProfiles.length} ASHA दर्ज हैं। कृपया अपने नाम का चयन करें:`
+          );
+        }
+        return;
+      }
+
+      const workers = await ensureAllWorkersLoaded();
+      const qLower = rawQuery.toLowerCase();
+      const found = workers.filter(w =>
+        String(w.n || "").toLowerCase().includes(qLower) ||
+        String(w.id || "").toLowerCase().includes(qLower)
+      );
+
+      if (found.length === 0) {
+        alert("इस ID या नाम का कोई रिकॉर्ड नहीं मिला। कृपया सही स्पेलिंग या ID जांचें।");
+        return;
+      }
+
+      matchedProfiles = found
+        .sort((a, b) => String(a.n || "").localeCompare(String(b.n || "")))
+        .slice(0, 50)
+        .map(w => buildProfileFromCompact(w, cachedHeads, cachedMonths));
+
+      if (matchedProfiles.length === 1) {
+        promptPinForProfile(0);
+      } else {
+        showSelectionList(
+          matchedProfiles,
+          `⚠️ "${rawQuery}" से मिलती-जुलती ${matchedProfiles.length} ASHA दर्ज हैं। कृपया अपने नाम का चयन करें:`
+        );
+      }
+    } catch (err) {
+      document.getElementById('loader').style.display = 'none';
+      alert("डेटा लोड करने में समस्या आई: " + err.message);
+    }
+  };
+
+  function showSelectionList(profiles, titleText) {
+    document.getElementById('dupTitle').innerText = titleText;
+    const listDiv = document.getElementById('duplicateList');
+    listDiv.innerHTML = "";
+    profiles.forEach((p, idx) => {
+      listDiv.innerHTML += `
+        <button class="asha-choice" onclick="promptPinForProfile(${idx})">
+          <strong>${idx + 1}. ${p.name} <small style="font-weight:600; color:#475569;">(ID: ${p.asha_id})</small></strong>
+          <span>ब्लॉक: ${p.block || '-'} | SC: ${p.sc || '-'} | ग्राम: ${p.village || '-'}</span>
+        </button>`;
+    });
+    document.getElementById('duplicateSection').style.display = 'block';
+  }
+
+  window.promptPinForProfile = function(index) {
+    pendingProfile = matchedProfiles[index];
+    document.getElementById('duplicateSection').style.display = 'none';
+    document.getElementById('resultSection').style.display = 'none';
+    document.getElementById('loginPinInput').value = "";
+    const errBox = document.getElementById('pinErrorMsg');
+    errBox.style.display = 'none';
+
+    document.getElementById('pinCandidateInfo').innerHTML =
+      `आशा: <strong>${pendingProfile.name}</strong> (ID: <strong>${pendingProfile.asha_id}</strong>) • ब्लॉक: ${pendingProfile.block}`;
+    document.getElementById('pinGateSection').style.display = 'block';
+    document.getElementById('loginPinInput').focus();
+  };
+
+  window.verifyPinAndOpen = function() {
+    if (!pendingProfile) return;
+    const errBox = document.getElementById('pinErrorMsg');
+    const enteredPin = document.getElementById('loginPinInput').value.trim();
+
+    if (!/^\d{6}$/.test(enteredPin)) {
+      errBox.style.display = 'block';
+      errBox.textContent = "⚠️ कृपया पूरा 6-अंकों का नंबर वाला PIN दर्ज करें (पहली बार के लिए: 123456)।";
+      return;
+    }
+
+    if (enteredPin !== pendingProfile.pin) {
+      errBox.style.display = 'block';
+      errBox.textContent = "❌ गलत PIN! कृपया अपना सही 6-अंकों का PIN डालें (यदि PIN नहीं बदला है तो 123456 डालें)।";
+      document.getElementById('loginPinInput').value = "";
+      document.getElementById('loginPinInput').focus();
+      return;
+    }
+
+    errBox.style.display = 'none';
+    document.getElementById('pinGateSection').style.display = 'none';
+    openVerifiedProfile(pendingProfile);
+  };
+
+  function openVerifiedProfile(profile) {
+    activeProfile = profile;
+    document.getElementById('headFilterInput').value = "";
+    document.getElementById('changePinSection').style.display = 'none';
+    document.getElementById('defaultPinBanner').style.display =
+      (activeProfile.pin === DEFAULT_PIN) ? 'flex' : 'none';
+
+    document.getElementById('pName').innerText = activeProfile.name;
+    document.getElementById('pId').innerText = activeProfile.asha_id;
+    document.getElementById('pBlock').innerText = activeProfile.block || '-';
+    document.getElementById('pSC').innerText = activeProfile.sc || '-';
+    document.getElementById('pVillage').innerText = activeProfile.village || '-';
+
+    const monthSelect = document.getElementById('monthSelect');
+    monthSelect.innerHTML = "";
+
+    let allOpt = document.createElement('option');
+    allOpt.value = "ALL_MONTHS";
+    allOpt.text = "📊 सभी माह (कुल योग)";
+    monthSelect.appendChild(allOpt);
+
+    const months = sortMonthsDesc(Object.keys(activeProfile.months || {}));
+    months.forEach(m => {
+      let opt = document.createElement('option');
+      opt.value = m;
+      opt.text = formatMonthHindi(m);
+      monthSelect.appendChild(opt);
+    });
+
+    if (months.length > 0) monthSelect.value = months[0];
+
+    document.getElementById('resultSection').style.display = 'block';
+    onMonthChange();
+  }
+
+  window.toggleChangePinBox = function(show) {
+    const box = document.getElementById('changePinSection');
+    box.style.display = show ? 'block' : 'none';
+    if (show) {
+      document.getElementById('newPin1').value = "";
+      document.getElementById('newPin2').value = "";
+      document.getElementById('newPin1').focus();
+    }
+  };
+
+  window.saveNewPin = async function() {
+    if (!activeProfile) return;
+    const p1 = document.getElementById('newPin1').value.trim();
+    const p2 = document.getElementById('newPin2').value.trim();
+
+    if (!/^\d{6}$/.test(p1)) {
+      alert("कृपया ठीक 6 अंकों का केवल नंबर वाला PIN चुनें (जैसे: 482915)।");
+      return;
+    }
+    if (p1 !== p2) {
+      alert("दोनों बॉक्स में डाला गया PIN एक जैसा नहीं है। कृपया दोबारा जांचें।");
+      return;
+    }
+    if (p1 === DEFAULT_PIN) {
+      alert("123456 डिफ़ॉल्ट PIN है। कृपया कोई नया 6-अंकों का व्यक्तिगत PIN चुनें।");
+      return;
+    }
+
+    try {
+      const targetPath = (activeProfile.arrIdx !== null && activeProfile.arrIdx !== undefined)
+        ? `workers/${activeProfile.dbKey}/${activeProfile.arrIdx}`
+        : `workers/${activeProfile.dbKey}`;
+
+      await update(child(rootRef, targetPath), { pin: p1 });
+
+      activeProfile.pin = p1;
+      if (allWorkersCache) {
+        const cachedItem = allWorkersCache.find(w =>
+          w._dbKey === activeProfile.dbKey && w._arrIdx === activeProfile.arrIdx
+        );
+        if (cachedItem) cachedItem.pin = p1;
+      }
+
+      document.getElementById('changePinSection').style.display = 'none';
+      document.getElementById('defaultPinBanner').style.display = 'none';
+      alert("✅ आपका नया 6-अंकों का PIN सफलतापूर्वक सेव हो गया है!");
+    } catch (err) {
+      alert("PIN सेव करने में त्रुटि हुई: " + err.message);
+    }
+  };
+
+  window.onMonthChange = function() {
+    if (!activeProfile) return;
+    const selectedMonth = document.getElementById('monthSelect').value;
+    const items = selectedMonth === "ALL_MONTHS"
+      ? getAggregatedItems(activeProfile.months)
+      : (activeProfile.months[selectedMonth] || []);
+
+    const progSet = new Set(items.map(i => i.p || "General"));
+    const progSelect = document.getElementById('programSelect');
+    progSelect.innerHTML = `<option value="ALL">सभी प्रोग्राम (All Programs)</option>`;
+    Array.from(progSet).sort().forEach(p => {
+      progSelect.innerHTML += `<option value="${p}">${p}</option>`;
+    });
+
+    renderMonthData();
+  };
+
+  window.setFilter = function(filterType, btn) {
+    currentFilter = filterType;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    renderMonthData();
+  };
+
+  window.toggleProgramCard = function(headerEl) {
+    const card = headerEl.closest('.prog-group');
+    if (card) card.classList.toggle('open');
+  };
+
+  window.renderMonthData = function() {
+    if (!activeProfile) return;
+    const selectedMonth = document.getElementById('monthSelect').value;
+    const selectedProg = document.getElementById('programSelect').value;
+    const keyword = document.getElementById('headFilterInput').value.trim().toLowerCase();
+    const isAllMonths = (selectedMonth === "ALL_MONTHS");
+
+    let items = isAllMonths
+      ? getAggregatedItems(activeProfile.months)
+      : (activeProfile.months[selectedMonth] || []);
+
+    if (selectedProg !== "ALL") items = items.filter(i => (i.p || "General") === selectedProg);
+    if (keyword) {
+      items = items.filter(i =>
+        (i.h || "").toLowerCase().includes(keyword) ||
+        (i.p || "").toLowerCase().includes(keyword)
+      );
+    }
+
+    let total = 0, paidCount = 0, unpaidCount = 0;
+    items.forEach(i => {
+      total += i.a;
+      if (i.a > 0) paidCount++; else unpaidCount++;
+    });
+
+    const totalMonthsCount = Object.keys(activeProfile.months || {}).length;
+    document.getElementById('totalTitle').innerText = isAllMonths
+      ? `कुल संचयी भुगतान (${totalMonthsCount} माह का योग)`
+      : `माह ${formatMonthHindi(selectedMonth)} का कुल भुगतान`;
+    document.getElementById('totalAmt').innerText = "₹" + total.toLocaleString('en-IN');
+    document.getElementById('totalSub').innerText = "हेडवार भुगतान देखने के लिए किसी भी Program के नाम पर क्लिक करें";
+
+    document.getElementById('cntAll').innerText = items.length;
+    document.getElementById('cntPaid').innerText = paidCount;
+    document.getElementById('cntUnpaid').innerText = unpaidCount;
+
+    const tabFiltered = items.filter(item => {
+      if (currentFilter === 'paid') return item.a > 0;
+      if (currentFilter === 'unpaid') return item.a <= 0;
+      return true;
+    });
+
+    const container = document.getElementById('programGroupsContainer');
+    container.innerHTML = "";
+
+    if (tabFiltered.length === 0) {
+      container.innerHTML = `<div style="text-align:center; color:#64748b; padding:20px; border:1px dashed #cbd5e1; border-radius:10px;">इस फ़िल्टर में कोई Head नहीं मिला।</div>`;
+      return;
+    }
+
+    const grouped = new Map();
+    tabFiltered.forEach(item => {
+      const pKey = item.p || "General";
+      if (!grouped.has(pKey)) {
+        grouped.set(pKey, {
+          progName: pKey,
+          progTotal: 0,
+          activities: []
+        });
+      }
+      const grp = grouped.get(pKey);
+      grp.progTotal += item.a;
+      grp.activities.push(item);
+    });
+
+    const sortedGroups = Array.from(grouped.values()).sort((a, b) => b.progTotal - a.progTotal);
+    const autoOpen = (selectedProg !== "ALL" || keyword.length > 0);
+
+    sortedGroups.forEach(grp => {
+      grp.activities.sort((x, y) => y.a - x.a);
+
+      let rowsHtml = "";
+      grp.activities.forEach(act => {
+        const badge = act.a > 0
+          ? `<span class="paid">₹${act.a.toLocaleString('en-IN')}</span>`
+          : `<span class="unpaid">₹0</span>`;
+
+        let breakupHtml = "";
+        if (isAllMonths) {
+          if (act.paidMonths.length > 0) {
+            breakupHtml = `<span class="month-breakup"><strong>भुगतान माह (${act.paidMonths.length}):</strong> ${act.paidMonths.join(' | ')}</span>`;
+          } else {
+            breakupHtml = `<span class="month-breakup">सभी ${act.zeroCount} माह में भुगतान शून्य (₹0)</span>`;
+          }
+        }
+
+        rowsHtml += `
+          <div class="act-row">
+            <div class="act-info">
+              <span class="head-text">${act.h}</span>
+              ${breakupHtml}
+            </div>
+            <div>${badge}</div>
+          </div>`;
+      });
+
+      const totalBadgeClass = grp.progTotal > 0 ? "prog-total-badge" : "prog-total-badge zero-prog";
+      const openClass = autoOpen ? "open" : "";
+      container.innerHTML += `
+        <div class="prog-group ${openClass}">
+          <div class="prog-header" onclick="toggleProgramCard(this)">
+            <div class="prog-title-wrap">
+              <span class="chevron">▶</span>
+              <div>
+                <span class="prog-header-title">${grp.progName}</span>
+                <span class="prog-header-sub">${grp.activities.length} Heads • देखने के लिए क्लिक करें</span>
+              </div>
+            </div>
+            <span class="${totalBadgeClass}">₹${grp.progTotal.toLocaleString('en-IN')}</span>
+          </div>
+          <div class="prog-body">${rowsHtml}</div>
+        </div>`;
+    });
+  };
+
+  window.shareWhatsApp = function() {
+    if (!activeProfile) return;
+    const selectedMonth = document.getElementById('monthSelect').value;
+    const isAllMonths = (selectedMonth === "ALL_MONTHS");
+    const items = isAllMonths
+      ? getAggregatedItems(activeProfile.months)
+      : (activeProfile.months[selectedMonth] || []);
+
+    const paidItems = items.filter(i => i.a > 0);
+    const total = paidItems.reduce((sum, i) => sum + i.a, 0);
+
+    let msg = `*आशा प्रोत्साहन भुगतान विवरण (NHM अयोध्या)*\n`;
+    msg += `नाम: *${activeProfile.name}* (ID: ${activeProfile.asha_id})\n`;
+    msg += `ब्लॉक: ${activeProfile.block} | SC: ${activeProfile.sc}\n`;
+    msg += `अवधि: *${isAllMonths ? 'सभी माह (कुल योग)' : formatMonthHindi(selectedMonth)}*\n`;
+    msg += `कुल भुगतान: *₹${total.toLocaleString('en-IN')}*\n\n`;
+
+    if (paidItems.length > 0) {
+      const byProg = new Map();
+      paidItems.forEach(it => {
+        const pLabel = it.p || "General";
+        if (!byProg.has(pLabel)) byProg.set(pLabel, []);
+        byProg.get(pLabel).push(it);
+      });
+
+      byProg.forEach((acts, pLabel) => {
+        const pSum = acts.reduce((s, a) => s + a.a, 0);
+        msg += `📌 *${pLabel} (₹${pSum.toLocaleString('en-IN')})*\n`;
+        acts.forEach(a => {
+          msg += `  • ${a.h}: ₹${a.a.toLocaleString('en-IN')}\n`;
+        });
+      });
+    } else {
+      msg += `इस अवधि में कोई भुगतान दर्ज नहीं है।`;
+    }
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+</script>
+</body>
+</html>
